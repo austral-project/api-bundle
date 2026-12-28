@@ -1,0 +1,66 @@
+# Traductions de api-bundle (domaine austral) : les jetons de prévisualisation de l'API dans l'admin, le webhook dans le
+# formulaire d'un domaine et le canal des blocs de l'API.
+pages:
+  names:
+    api:
+      singular:                                 "API"
+      plural:                                   "API"
+    apiTokens:
+      singular:                                 "Jeton de l'API"
+      plural:                                   "Jetons de l'API"
+
+api:
+  tokens:
+    fields:
+      name:                                     "Nom"
+      days:                                     "Durée (jours)"
+      prefix:                                   "Préfixe"
+      token:                                    "Jeton"
+      createdAt:                                "Créé le"
+      expiresAt:                                "Expire le"
+      lastUsedAt:                               "Dernière utilisation le"
+      revokedAt:                                "Révoqué le"
+    states:
+      active:                                   "Actif"
+      expired:                                  "Expiré"
+      revoked:                                  "Révoqué"
+    create:
+      title:                                    "Nouveau jeton"
+      help:                                     "Un jeton de prévisualisation permet à un front (Next.js, Nuxt…) de lire par l'API les contenus non publiés, avec l'en-tête « Authorization: Bearer <jeton> ». Le jeton n'est affiché qu'une fois, à sa création. Révoquez un jeton que vous n'utilisez plus."
+      name_help:                                "Le front qui utilise le jeton, par exemple « Prévisualisation du site »."
+      days_help:                                "Le jeton expire après ce nombre de jours, %max% au plus."
+      submit:                                   "Créer un jeton"
+    list:
+      title:                                    "Jetons"
+      revoke:                                   "Révoquer"
+      revoke_confirm:                           "Révoquer le jeton « %name% » ? Le front qui l'utilise ne verra plus les contenus non publiés."
+      none:                                     "Aucun jeton de l'API."
+      never:                                    "Jamais"
+    created:
+      title:                                    "Jeton de l'API créé"
+      warning:                                  "Copiez le jeton maintenant : il ne sera plus affiché. Gardez-le secret, comme un mot de passe."
+      details:                                  "Connexion"
+      api_url:                                  "URL de l'API"
+      header:                                   "En-tête HTTP"
+      copy_token:                               "Copier le jeton"
+      copied:                                   "Copié"
+      back:                                     "Retour aux jetons"
+    flash:
+      revoked:                                  "Le jeton de l'API est révoqué."
+      invalid_name:                             "Le jeton de l'API n'a pas été créé : son nom est obligatoire (100 caractères au plus)."
+      invalid_days:                             "Le jeton de l'API n'a pas été créé : sa durée n'est pas valide."
+
+content_block:
+  channels:
+    api:                                        "API"
+
+groups:
+  api:                                          "API (front headless)"
+
+fields:
+  apiWebhookUrl:
+    entitled:                                   "URL du webhook"
+    information:                                "Appelée (POST) quand un contenu du site est créé, modifié ou supprimé, par exemple la revalidation d'un front fait avec Next.js ou Nuxt. Vide : aucun appel."
+  apiWebhookSecret:
+    entitled:                                   "Clé de la signature"
+    information:                                "Les appels sont signés avec cette clé (en-tête X-Austral-Signature: sha256=<HMAC du corps>). Vide : une nouvelle clé est générée à l'enregistrement du domaine."

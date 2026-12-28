@@ -1,0 +1,8 @@
+# Services of the bridge with domain-bundle in the admin, loaded only when AustralDomainBundle, AustralAdminBundle and
+# AustralFormBundle are enabled (AustralApiExtension).
+services:
+
+  # The group "API" of the form of a domain: the URL and the key of its webhook
+  Austral\ApiBundle\Bridge\Domain\DomainFormListener:
+    tags:
+      - { name: kernel.event_listener, event: austral.admin.form.configure, method: formConfigure }

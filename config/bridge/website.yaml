@@ -1,0 +1,51 @@
+# Services of the bridge with website-bundle, loaded only when AustralWebsiteBundle and AustralSeoBundle are enabled
+# (AustralApiExtension).
+services:
+
+  Austral\ApiBundle\Bridge\Website\PageVisibility:
+    arguments:
+      $urlIndex: '@Austral\SeoBundle\Index\UrlIndex'
+
+  # Resource "pages"
+  Austral\ApiBundle\Bridge\Website\PagesResource:
+    arguments:
+      $pages: '@Austral\WebsiteBundle\EntityManager\PageEntityManager'
+      $urlParameters: '@Austral\SeoBundle\EntityManager\UrlParameterEntityManager'
+      $urlResolver: '@Austral\SeoBundle\Routing\UrlResolver'
+      $urlIndex: '@Austral\SeoBundle\Index\UrlIndex'
+      $urlGenerator: '@Austral\SeoBundle\Routing\UrlGenerator'
+      $urlObjectRegistry: '@Austral\SeoBundle\Mapping\UrlObjectRegistry'
+      $urlContextProvider: '@Austral\SeoBundle\Context\UrlContextProviderInterface'
+      $websiteConfiguration: '@Austral\WebsiteBundle\Configuration\WebsiteConfiguration'
+      $visibility: '@Austral\ApiBundle\Bridge\Website\PageVisibility'
+      $redirectionNormalizer: '@Austral\ApiBundle\Bridge\Seo\RedirectionNormalizer'
+      $normalizer: '@Austral\ApiBundle\Normalizer\ApiNormalizer'
+    tags:
+      - { name: austral_api.resource }
+
+  # Resource "tree"
+  Austral\ApiBundle\Bridge\Website\TreeResource:
+    arguments:
+      $pages: '@Austral\WebsiteBundle\EntityManager\PageEntityManager'
+      $urlIndex: '@Austral\SeoBundle\Index\UrlIndex'
+      $urlGenerator: '@Austral\SeoBundle\Routing\UrlGenerator'
+      $urlContextProvider: '@Austral\SeoBundle\Context\UrlContextProviderInterface'
+      $visibility: '@Austral\ApiBundle\Bridge\Website\PageVisibility'
+    tags:
+      - { name: austral_api.resource }
+
+  # Resource "config"
+  Austral\ApiBundle\Bridge\Website\ConfigResource:
+    arguments:
+      $configVariable: '@Austral\WebsiteBundle\Config\ConfigVariable'
+    tags:
+      - { name: austral_api.resource }
+
+  # The webhooks of the pages
+  Austral\ApiBundle\Bridge\Website\PageWebhookSubject:
+    arguments:
+      $urlParameters: '@Austral\SeoBundle\EntityManager\UrlParameterEntityManager'
+      $urlObjectRegistry: '@Austral\SeoBundle\Mapping\UrlObjectRegistry'
+      $urlGenerator: '@Austral\SeoBundle\Routing\UrlGenerator'
+    tags:
+      - { name: austral_api.webhook_subject }

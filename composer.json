@@ -1,0 +1,110 @@
+{
+  "name": "austral/api-bundle",
+  "type": "symfony-bundle",
+  "description": "Austral Api Bundle: read-only JSON API of the content of the site (pages, blocks, SEO, images) for a front-end built with Next.js or Nuxt, with its OpenAPI description, preview tokens and webhooks",
+  "keywords": [
+    "Austral",
+    "API",
+    "JSON",
+    "Headless",
+    "OpenAPI",
+    "Webhook"
+  ],
+  "license": "MIT",
+  "homepage": "https://austral.dev",
+  "authors": [
+    {
+      "name": "Matthieu Beurel",
+      "email": "matthieu@austral.dev",
+      "role": "Developer"
+    },
+    {
+      "name": "Austral contributors",
+      "homepage": "https://github.com/austral-project/api-bundle/graphs/contributors"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/austral-project/api-bundle/issues",
+    "source": "https://github.com/austral-project/api-bundle",
+    "docs": "https://austral.dev",
+    "security": "https://github.com/austral-project/.github/blob/master/SECURITY.md"
+  },
+  "require": {
+    "php": ">=8.4 <9.0",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "austral/contracts": "^4.0",
+    "austral/entity-bundle": "^4.0",
+    "doctrine/dbal": "^4.0",
+    "doctrine/doctrine-bundle": "^3.2.2",
+    "doctrine/orm": "^3.7",
+    "psr/clock": "^1.0",
+    "psr/log": "^1.0 || ^2.0 || ^3.0",
+    "symfony/config": "^7.4",
+    "symfony/console": "^7.4",
+    "symfony/dependency-injection": "^7.4",
+    "symfony/http-foundation": "^7.4",
+    "symfony/http-kernel": "^7.4",
+    "symfony/routing": "^7.4",
+    "symfony/service-contracts": "^3.5",
+    "symfony/uid": "^7.4",
+    "symfony/yaml": "^7.4"
+  },
+  "require-dev": {
+    "austral/admin-bundle": "^4.0",
+    "austral/content-block-bundle": "^4.0",
+    "austral/domain-bundle": "^4.0",
+    "austral/entity-file-bundle": "^4.0",
+    "austral/form-bundle": "^4.0",
+    "austral/http-bundle": "^4.0",
+    "austral/seo-bundle": "^4.0",
+    "austral/tools-bundle": "^4.0",
+    "austral/website-bundle": "^4.0",
+    "friendsofphp/php-cs-fixer": "^3.64",
+    "phpstan/phpstan": "^2.0",
+    "phpstan/phpstan-symfony": "^2.0",
+    "phpunit/phpunit": "^11.5",
+    "symfony/browser-kit": "^7.4",
+    "symfony/framework-bundle": "^7.4",
+    "symfony/http-client": "^7.4",
+    "symfony/messenger": "^7.4",
+    "twig/twig": "^3.21"
+  },
+  "suggest": {
+    "austral/admin-bundle": "The module \"API tokens\" of the admin: creation and revocation of the preview tokens (src/Bridge/Admin)",
+    "austral/content-block-bundle": "The blocks of the pages, on the channel of the API (src/Bridge/ContentBlock)",
+    "austral/domain-bundle": "The resource \"domains\", the parameter ?domain=, the webhook of each domain set in its form in the admin (src/Bridge/Domain)",
+    "austral/entity-file-bundle": "The images of the objects, with their URL, their size and their crops (src/Bridge/EntityFile)",
+    "austral/http-bundle": "The language of the request of the API given to the site (src/Bridge/Http), and the maintenance answered in JSON",
+    "austral/seo-bundle": "The SEO of the pages (title, description, canonical, robots, JSON-LD, alternates) and the resource \"redirections\" (src/Bridge/Seo)",
+    "austral/website-bundle": "The resources \"pages\", \"tree\" and \"config\", and the webhook of the pages (src/Bridge/Website)",
+    "symfony/http-client": "The webhooks: the POST requests sent to the front-end",
+    "symfony/messenger": "The webhooks sent asynchronously, with the retries of Messenger"
+  },
+  "config": {
+    "sort-packages": true
+  },
+  "autoload": {
+    "psr-4": {
+      "Austral\\ApiBundle\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Austral\\ApiBundle\\Tests\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "scripts": {
+    "cs": "php-cs-fixer fix --dry-run --diff",
+    "cs-fix": "php-cs-fixer fix",
+    "phpstan": "phpstan analyse",
+    "test": "phpunit",
+    "check": [
+      "@cs",
+      "@phpstan",
+      "@test"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+# Services of the bridge with domain-bundle, loaded only when AustralDomainBundle is enabled (AustralApiExtension).
+services:
+
+  # Resource "domains"
+  Austral\ApiBundle\Bridge\Domain\DomainsResource:
+    arguments:
+      $domainsManagement: '@Austral\DomainBundle\Services\DomainsManagement'
+    tags:
+      - { name: austral_api.resource }
+
+  # The domain asked for (?domain=) and the language, before the other initializers
+  Austral\ApiBundle\Bridge\Domain\DomainContextInitializer:
+    arguments:
+      $domainsManagement: '@Austral\DomainBundle\Services\DomainsManagement'
+    tags:
+      - { name: austral_api.context_initializer, priority: 100 }
+
+  # The webhook of each domain (its configuration)
+  Austral\ApiBundle\Bridge\Domain\DomainWebhookTargetProvider:
+    arguments:
+      $domainsManagement: '@Austral\DomainBundle\Services\DomainsManagement'
+    tags:
+      - { name: austral_api.webhook_target_provider }

@@ -1,0 +1,32 @@
+# Module of api-bundle in admin-bundle, added before the configuration of the application
+# (AustralApiExtension::prepend()). The application changes or disables it in config/packages/austral_admin.yaml:
+#
+#   austral_admin:
+#     modules:
+#       api:
+#         children:
+#           tokens: { enabled: false }
+#
+# The preview tokens of the API (ApiTokenAdmin): creation (shown once), revocation; never the token nor its hash.
+# Roles: ROLE_API (container), ROLE_API_TOKENS (page) and the roles of its actions, that only a root user has until a
+# root user gives them to a group.
+austral_admin:
+  modules:
+    api:
+      name:                       API
+      picto:                      austral-picto/plug
+      route:                      api
+      navigation:
+        position:                 2000
+      children:
+        tokens:
+          name:                   API tokens
+          picto:                  austral-picto/plug
+          pictoTile:              lock
+          route:                  tokens
+          class:                  Austral\ApiBundle\Bridge\Admin\ApiTokenAdmin
+          translate:              male_c
+          actions:
+            index:                index
+            generate:             generate
+            revoke:               revoke

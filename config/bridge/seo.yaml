@@ -1,0 +1,25 @@
+# Services of the bridge with seo-bundle, loaded only when AustralSeoBundle is enabled (AustralApiExtension).
+services:
+
+  Austral\ApiBundle\Bridge\Seo\RedirectionNormalizer:
+    arguments:
+      $seoConfiguration: '@Austral\SeoBundle\Configuration\SeoConfiguration'
+
+  # Resource "redirections"
+  Austral\ApiBundle\Bridge\Seo\RedirectionsResource:
+    arguments:
+      $redirections: '@Austral\SeoBundle\EntityManager\RedirectionEntityManager'
+      $urlContextProvider: '@Austral\SeoBundle\Context\UrlContextProviderInterface'
+      $normalizer: '@Austral\ApiBundle\Bridge\Seo\RedirectionNormalizer'
+    tags:
+      - { name: austral_api.resource }
+
+  # "seo" in the data of an object with a URL
+  Austral\ApiBundle\Bridge\Seo\SeoNormalizerExtension:
+    arguments:
+      $seoMetadata: '@Austral\SeoBundle\Seo\SeoMetadata'
+      $urlParameters: '@Austral\SeoBundle\EntityManager\UrlParameterEntityManager'
+      $urlObjectRegistry: '@Austral\SeoBundle\Mapping\UrlObjectRegistry'
+      $urlContextProvider: '@Austral\SeoBundle\Context\UrlContextProviderInterface'
+    tags:
+      - { name: austral_api.normalizer_extension }

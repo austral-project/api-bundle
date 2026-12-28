@@ -1,0 +1,9 @@
+# Services of the bridge with http-bundle, loaded only when AustralHttpBundle is enabled (AustralApiExtension).
+services:
+
+  # The language asked for (?language=) given to the request of the site
+  Austral\ApiBundle\Bridge\Http\LanguageContextInitializer:
+    arguments:
+      $httpRequest: '@Austral\HttpBundle\Services\HttpRequest'
+    tags:
+      - { name: austral_api.context_initializer, priority: 0 }

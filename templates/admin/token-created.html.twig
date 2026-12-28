@@ -1,0 +1,40 @@
+{#
+ # This file is part of the Austral Api Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # A preview token of the API just created (ApiTokenAdmin::generate()): the response of the POST itself, the only time
+ # the token is shown (it is not stored, nor kept in the session or in a flash message; the response has
+ # Cache-Control: no-store). Variables: module, action, austral_api_token: token, name, expires_at, api_url (URL of the
+ # API), list_url (the list of the tokens). The buttons "copy" use the component Clipboard of design-bundle
+ # (data-clipboard): no inline script.
+ # Override it in templates/bundles/AustralApiBundle/admin/token-created.html.twig.
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+
+{%- block title -%}{{ 'api.tokens.created.title'|trans }} - {{ parent() }}{%- endblock -%}
+
+{%- block content -%}
+  {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+  <twig:Austral:Headband title="{{ 'api.tokens.created.title'|trans({}, 'austral') }}" subTitle="{{ austral_api_token.name }}" backUrl="{{ austral_api_token.list_url }}" backLabel="{{ 'api.tokens.created.back'|trans({}, 'austral') }}"/>
+
+  <div class="section-theme-secondary">
+    <section class="austral-admin-card austral-api-token-created" aria-labelledby="austral-api-token-created-token">
+      <div class="austral-admin-flash austral-admin-flash--warning" role="alert">{{ 'api.tokens.created.warning'|trans }}</div>
+
+      <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'api.tokens.fields.token'|trans({}, 'austral')|e }}" id="austral-api-token-created-token"/>
+      <pre class="austral-admin-code austral-api-token-value" tabindex="0">{{ austral_api_token.token }}</pre>
+      <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'api.tokens.created.copy_token'|trans({}, 'austral') }}" theme="outline" size="sm" pictoLoad="{{ false }}" data-clipboard="" data-clipboard-value="{{ austral_api_token.token }}" data-clipboard-message="{{ 'api.tokens.created.copied'|trans({}, 'austral') }}">
+        <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+      </twig:Austral:Button>
+
+      <twig:Austral:Details title="{{ 'api.tokens.created.details'|trans }}" items="{{ [
+        {label: 'api.tokens.fields.name'|trans, value: austral_api_token.name},
+        {label: 'api.tokens.fields.expiresAt'|trans, value: austral_api_token.expires_at|date('Y-m-d H:i')},
+        {label: 'api.tokens.created.api_url'|trans, value: austral_api_token.api_url},
+        {label: 'api.tokens.created.header'|trans, value: 'Authorization: Bearer …'},
+      ] }}"/>
+    </section>
+  </div>
+{%- endblock -%}

@@ -1,0 +1,35 @@
+# Routes of api-bundle, imported by config/routes/austral_api.yaml of the application (recipe) with the prefix
+# '%austral_api.path%/v1' (/api/v1 by default, option austral_api.path). Every response is JSON (ApiHttpListener).
+
+# The OpenAPI 3.1 description of the API
+austral_api_openapi:
+  path: /openapi.json
+  controller: Austral\ApiBundle\Controller\ApiController::openapi
+  methods: [GET]
+
+# The collection of a resource
+austral_api_collection:
+  path: /{resource}
+  controller: Austral\ApiBundle\Controller\ApiController::collection
+  methods: [GET]
+  requirements:
+    resource: '[a-z0-9][a-z0-9_-]*'
+
+# An element of a resource
+austral_api_item:
+  path: /{resource}/{id}
+  controller: Austral\ApiBundle\Controller\ApiController::item
+  methods: [GET]
+  requirements:
+    resource: '[a-z0-9][a-z0-9_-]*'
+    id: '[^/]+'
+
+# The preflight of CORS, for every path of the API
+austral_api_options:
+  path: /{path}
+  controller: Austral\ApiBundle\Controller\ApiController::options
+  methods: [OPTIONS]
+  defaults:
+    path: ''
+  requirements:
+    path: '.*'

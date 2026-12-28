@@ -1,0 +1,99 @@
+{#
+ # This file is part of the Austral Api Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # The preview tokens of the API (ApiTokenAdmin::index(), page module api/tokens): the form of a new token and the
+ # tokens. Variables: module, action, austral_api_tokens: tokens (id, name, prefix, createdAt, expiresAt, lastUsedAt,
+ # revokedAt, state), default_days, max_days, name_max_length, date_format. The forms are sent in POST with the CSRF
+ # token of the admin; the revocation is confirmed by the confirmation modal of the layout (data-confirm on its form).
+ # Never the token nor its hash: only its prefix.
+ # Override it in templates/bundles/AustralApiBundle/admin/tokens.html.twig.
+ #}
+{%- extends '@AustralAdmin/module/page.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+
+{%- block content -%}
+  {{- parent() -}}
+  {%- set date_format = austral_api_tokens.date_format -%}
+  <div class="section-theme-secondary">
+    {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+    <section class="austral-admin-card austral-api-tokens-create" aria-label="{{ 'api.tokens.create.title'|trans }}">
+      <form id="austral-api-token-create" method="post" action="{{ austral_admin_module_url(module, 'generate') }}">
+        <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+        <twig:Austral:Form:Fieldset id="austral-api-tokens-create" name="api-tokens-create" label="{{ 'api.tokens.create.title'|trans({}, 'austral')|e }}">
+          <twig:block name="content">
+            <li class="austral-api-tokens-help">
+              <twig:Austral:Text size="sm" value="{{ 'api.tokens.create.help'|trans({}, 'austral')|e }}"/>
+            </li>
+            <twig:Austral:Form:Row tag="li" typeField="text" name="austral-api-token-name" labelPosition="external" required="{{ true }}">
+              <twig:block name="label_external">
+                <twig:Austral:Form:Label tag="label" for="austral-api-token-name" entitled="{{ 'api.tokens.fields.name'|trans({}, 'austral')|e }}"/>
+              </twig:block>
+              <twig:block name="field">
+                <twig:Austral:Form:Fields:Input type="text" id="austral-api-token-name" name="name" required="{{ true }}" datas="{{ {maxlength: austral_api_tokens.name_max_length, autocomplete: 'off', 'aria-describedby': 'austral-api-token-name-helper'} }}"/>
+              </twig:block>
+              <twig:block name="helper">
+                <ul id="austral-api-token-name-helper" class="helper-content">
+                  <li class="value">{{ 'api.tokens.create.name_help'|trans({}, 'austral') }}</li>
+                </ul>
+              </twig:block>
+            </twig:Austral:Form:Row>
+            <twig:Austral:Form:Row tag="li" typeField="number" name="austral-api-token-days" labelPosition="external" required="{{ true }}">
+              <twig:block name="label_external">
+                <twig:Austral:Form:Label tag="label" for="austral-api-token-days" entitled="{{ 'api.tokens.fields.days'|trans({}, 'austral')|e }}"/>
+              </twig:block>
+              <twig:block name="field">
+                <twig:Austral:Form:Fields:Input type="number" id="austral-api-token-days" name="days" required="{{ true }}" value="{{ austral_api_tokens.default_days }}" datas="{{ {min: 1, max: austral_api_tokens.max_days, step: 1, 'aria-describedby': 'austral-api-token-days-helper'} }}"/>
+              </twig:block>
+              <twig:block name="helper">
+                <ul id="austral-api-token-days-helper" class="helper-content">
+                  <li class="value">{{ 'api.tokens.create.days_help'|trans({'%max%': austral_api_tokens.max_days}, 'austral') }}</li>
+                </ul>
+              </twig:block>
+            </twig:Austral:Form:Row>
+            <li class="austral-api-tokens-submit">
+              <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'api.tokens.create.submit'|trans({}, 'austral') }}" size="md" pictoLoad="{{ false }}">
+                <twig:block name="picto"><twig:Austral:Picto name="austral-picto/plus"/></twig:block>
+              </twig:Austral:Button>
+            </li>
+          </twig:block>
+        </twig:Austral:Form:Fieldset>
+      </form>
+    </section>
+
+    <section class="austral-admin-card austral-api-tokens-list" aria-labelledby="austral-api-tokens-list-title">
+      <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'api.tokens.list.title'|trans({}, 'austral')|e }}" id="austral-api-tokens-list-title"/>
+      {%- for token in austral_api_tokens.tokens -%}
+        {%- set status = {active: 'success', expired: 'warning', revoked: 'error'}[token.state] -%}
+        <div class="austral-api-token pdb10 austral-api-token--{{ token.state }}">
+          <twig:Austral:Card id="austral-api-token-{{ token.id }}" title="{{ token.name }}" collapsible="{{ true }}" open="{{ false }}">
+            <twig:block name="actions">
+              <twig:Austral:Status status="{{ status }}" value="{{ ('api.tokens.states.' ~ token.state)|trans({}, 'austral') }}"/>
+            </twig:block>
+            <twig:block name="content">
+              <twig:Austral:Details items="{{ [
+                {label: 'api.tokens.fields.prefix'|trans({}, 'austral'), value: token.prefix ~ '…'},
+                {label: 'api.tokens.fields.createdAt'|trans({}, 'austral'), value: token.createdAt|date(date_format)},
+                {label: 'api.tokens.fields.expiresAt'|trans({}, 'austral'), value: token.expiresAt|date(date_format)},
+                {label: 'api.tokens.fields.lastUsedAt'|trans({}, 'austral'), value: token.lastUsedAt ? token.lastUsedAt|date(date_format) : 'api.tokens.list.never'|trans({}, 'austral')},
+              ]|merge(token.revokedAt ? [{label: 'api.tokens.fields.revokedAt'|trans({}, 'austral'), value: token.revokedAt|date(date_format)}] : []) }}"/>
+              {%- if token.state != 'revoked' -%}
+                <form method="post" action="{{ austral_admin_module_url(module, 'revoke') }}"
+                  data-confirm="{{ 'api.tokens.list.revoke_confirm'|trans({'%name%': token.name}, 'austral') }}" data-confirm-yes="{{ 'confirm.yes'|trans({}, 'austral') }}" data-confirm-no="{{ 'confirm.no'|trans({}, 'austral') }}" data-confirm-color="tertiary">
+                  <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+                  <input type="hidden" name="id" value="{{ token.id }}">
+                  <twig:Austral:Button full="{{ true }}" htmlTag="button" type="submit" entitled="{{ 'api.tokens.list.revoke'|trans({}, 'austral') }}" theme="outline" color="tertiary" size="sm" pictoLoad="{{ false }}" class="austral-api-token-revoke">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/trash"/></twig:block>
+                  </twig:Austral:Button>
+                </form>
+              {%- endif -%}
+            </twig:block>
+          </twig:Austral:Card>
+        </div>
+      {%- else -%}
+        <twig:Austral:Text size="sm" value="{{ 'api.tokens.list.none'|trans({}, 'austral')|e }}"/>
+      {%- endfor -%}
+    </section>
+  </div>
+{%- endblock -%}

@@ -1,0 +1,148 @@
+services:
+
+##### Preview tokens
+  Austral\ApiBundle\EntityManager\ApiTokenEntityManager:
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.api_token.class%'
+
+  Austral\ApiBundle\Security\ApiTokenGenerator: ~
+
+  # Creation and revocation of the tokens: the commands and the module "API tokens" of the admin
+  Austral\ApiBundle\Security\ApiTokenIssuer:
+    arguments:
+      $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
+      $generator: '@Austral\ApiBundle\Security\ApiTokenGenerator'
+      $clock: '@?clock'
+
+  # The token of a request (Authorization: Bearer): 401 when it is not valid
+  Austral\ApiBundle\Security\PreviewTokenResolver:
+    arguments:
+      $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
+      $generator: '@Austral\ApiBundle\Security\ApiTokenGenerator'
+      $issuer: '@Austral\ApiBundle\Security\ApiTokenIssuer'
+
+  Austral\ApiBundle\Command\TokenCreateCommand:
+    arguments:
+      $issuer: '@Austral\ApiBundle\Security\ApiTokenIssuer'
+    tags:
+      - { name: console.command, command: 'austral:api:token:create' }
+
+  Austral\ApiBundle\Command\TokenListCommand:
+    arguments:
+      $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
+      $issuer: '@Austral\ApiBundle\Security\ApiTokenIssuer'
+    tags:
+      - { name: console.command, command: 'austral:api:token:list' }
+
+  Austral\ApiBundle\Command\TokenRevokeCommand:
+    arguments:
+      $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
+      $issuer: '@Austral\ApiBundle\Security\ApiTokenIssuer'
+    tags:
+      - { name: console.command, command: 'austral:api:token:revoke' }
+
+##### Resources, context and normalization
+  Austral\ApiBundle\Resource\ApiResourceRegistry:
+    arguments:
+      $taggedResources: !tagged_iterator austral_api.resource
+
+  Austral\ApiBundle\Context\ApiContextFactory:
+    arguments:
+      $tokenResolver: '@Austral\ApiBundle\Security\PreviewTokenResolver'
+      $initializers: !tagged_iterator austral_api.context_initializer
+
+  Austral\ApiBundle\Normalizer\ApiNormalizer:
+    arguments:
+      $extensions: !tagged_iterator austral_api.normalizer_extension
+
+  # Called by the resources of the application
+  austral.api.normalizer:
+    alias: Austral\ApiBundle\Normalizer\ApiNormalizer
+    public: true
+
+  Austral\ApiBundle\OpenApi\OpenApiBuilder:
+    arguments:
+      $resources: '@Austral\ApiBundle\Resource\ApiResourceRegistry'
+
+##### HTTP
+  Austral\ApiBundle\Http\ApiPath:
+    arguments:
+      $path: '%austral_api.path%'
+
+  Austral\ApiBundle\Http\CorsPolicy:
+    arguments:
+      $origins: '%austral_api.cors.origins%'
+
+  Austral\ApiBundle\Http\ApiResponder:
+    arguments:
+      $maxAge: '%austral_api.cache.max_age%'
+      $sharedMaxAge: '%austral_api.cache.shared_max_age%'
+
+  # The format json before the maintenance of http-bundle (35), the errors in JSON, the headers of CORS
+  Austral\ApiBundle\Listener\ApiHttpListener:
+    arguments:
+      $path: '@Austral\ApiBundle\Http\ApiPath'
+      $responder: '@Austral\ApiBundle\Http\ApiResponder'
+      $cors: '@Austral\ApiBundle\Http\CorsPolicy'
+    tags:
+      - { name: kernel.event_listener, event: kernel.request, method: onRequest, priority: 38 }
+      - { name: kernel.event_listener, event: kernel.exception, method: onException, priority: -64 }
+      - { name: kernel.event_listener, event: kernel.response, method: onResponse, priority: -16 }
+
+  # Public: the controller resolver reads it from the container
+  Austral\ApiBundle\Controller\ApiController:
+    public: true
+    arguments:
+      $resources: '@Austral\ApiBundle\Resource\ApiResourceRegistry'
+      $contextFactory: '@Austral\ApiBundle\Context\ApiContextFactory'
+      $responder: '@Austral\ApiBundle\Http\ApiResponder'
+      $openApiBuilder: '@Austral\ApiBundle\OpenApi\OpenApiBuilder'
+      $path: '@Austral\ApiBundle\Http\ApiPath'
+    tags:
+      - { name: controller.service_arguments }
+
+##### Webhooks
+  Austral\ApiBundle\Webhook\WebhookTargets:
+    arguments:
+      $providers: !tagged_iterator austral_api.webhook_target_provider
+      $url: '%austral_api.webhook.url%'
+      $secret: '%austral_api.webhook.secret%'
+
+  Austral\ApiBundle\Webhook\WebhookSender:
+    arguments:
+      $httpClient: '@?http_client'
+      $timeout: '%austral_api.webhook.timeout%'
+
+  # Through Messenger when it is installed, else at the end of the request or of the command
+  Austral\ApiBundle\Webhook\WebhookDispatcher:
+    arguments:
+      $targets: '@Austral\ApiBundle\Webhook\WebhookTargets'
+      $sender: '@Austral\ApiBundle\Webhook\WebhookSender'
+      $bus: '@?messenger.default_bus'
+      $clock: '@?clock'
+      $logger: '@?logger'
+    tags:
+      - { name: kernel.event_listener, event: kernel.terminate, method: sendPending }
+      - { name: kernel.event_listener, event: console.terminate, method: sendPending }
+      - { name: kernel.reset, method: reset }
+
+  Austral\ApiBundle\Webhook\Message\WebhookMessageHandler:
+    arguments:
+      $targets: '@Austral\ApiBundle\Webhook\WebhookTargets'
+      $sender: '@Austral\ApiBundle\Webhook\WebhookSender'
+      $logger: '@?logger'
+    tags:
+      - { name: messenger.message_handler, handles: Austral\ApiBundle\Webhook\Message\WebhookMessage }
+
+  Austral\ApiBundle\Listener\WebhookDoctrineListener:
+    arguments:
+      $subjects: !tagged_iterator austral_api.webhook_subject
+      $dispatcher: '@Austral\ApiBundle\Webhook\WebhookDispatcher'
+    tags:
+      - { name: doctrine.event_listener, event: postPersist }
+      - { name: doctrine.event_listener, event: postUpdate }
+      - { name: doctrine.event_listener, event: preRemove }
+      - { name: doctrine.event_listener, event: postFlush }
+      - { name: kernel.reset, method: reset }

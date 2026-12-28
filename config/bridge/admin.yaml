@@ -1,0 +1,18 @@
+# Services of the bridge with admin-bundle, loaded only when AustralAdminBundle is enabled (AustralApiExtension).
+services:
+
+  # Module api/tokens: creation and revocation of the preview tokens (src/Bridge/Admin/austral_admin.yaml)
+  Austral\ApiBundle\Bridge\Admin\ApiTokenAdmin:
+    arguments:
+      $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
+      $issuer: '@Austral\ApiBundle\Security\ApiTokenIssuer'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $path: '@Austral\ApiBundle\Http\ApiPath'
+    tags:
+      - { name: austral.admin }
+
+  # The page of a token just created is not stored
+  Austral\ApiBundle\Bridge\Admin\Listener\NoStoreListener:
+    tags:
+      - { name: kernel.event_listener, event: kernel.response, method: onResponse, priority: -32 }

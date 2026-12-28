@@ -1,0 +1,66 @@
+# Translations of api-bundle (domain austral): the preview tokens of the API in the admin, the webhook in the form of a
+# domain and the channel of the blocks of the API.
+pages:
+  names:
+    api:
+      singular:                                 "API"
+      plural:                                   "API"
+    apiTokens:
+      singular:                                 "API token"
+      plural:                                   "API tokens"
+
+api:
+  tokens:
+    fields:
+      name:                                     "Name"
+      days:                                     "Duration (days)"
+      prefix:                                   "Prefix"
+      token:                                    "Token"
+      createdAt:                                "Created on"
+      expiresAt:                                "Expires on"
+      lastUsedAt:                               "Last used on"
+      revokedAt:                                "Revoked on"
+    states:
+      active:                                   "Active"
+      expired:                                  "Expired"
+      revoked:                                  "Revoked"
+    create:
+      title:                                    "New token"
+      help:                                     "A preview token lets a front-end (Next.js, Nuxt…) read the content not published yet through the API, with the header \"Authorization: Bearer <token>\". The token is shown once, when it is created. Revoke a token you no longer use."
+      name_help:                                "The front-end that uses the token, e.g. \"Preview of the website\"."
+      days_help:                                "The token expires after this number of days, %max% at most."
+      submit:                                   "Create a token"
+    list:
+      title:                                    "Tokens"
+      revoke:                                   "Revoke"
+      revoke_confirm:                           "Revoke the token \"%name%\"? The front-end that uses it will no longer see the content not published."
+      none:                                     "No API token."
+      never:                                    "Never"
+    created:
+      title:                                    "API token created"
+      warning:                                  "Copy the token now: it will not be shown again. Keep it secret, as a password."
+      details:                                  "Connection"
+      api_url:                                  "URL of the API"
+      header:                                   "HTTP header"
+      copy_token:                               "Copy the token"
+      copied:                                   "Copied"
+      back:                                     "Back to the tokens"
+    flash:
+      revoked:                                  "The API token is revoked."
+      invalid_name:                             "The API token was not created: its name is required (100 characters at most)."
+      invalid_days:                             "The API token was not created: its duration is not valid."
+
+content_block:
+  channels:
+    api:                                        "API"
+
+groups:
+  api:                                          "API (headless front-end)"
+
+fields:
+  apiWebhookUrl:
+    entitled:                                   "URL of the webhook"
+    information:                                "Called (POST) when a content of the site is created, changed or deleted, e.g. the revalidation of a front-end built with Next.js or Nuxt. Empty: no call."
+  apiWebhookSecret:
+    entitled:                                   "Key of the signature"
+    information:                                "The calls are signed with this key (header X-Austral-Signature: sha256=<HMAC of the body>). Empty: a new key is generated when the domain is saved."

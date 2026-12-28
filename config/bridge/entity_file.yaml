@@ -1,0 +1,20 @@
+# Services of the bridge with entity-file-bundle, loaded only when AustralEntityFileBundle is enabled
+# (AustralApiExtension).
+services:
+
+  Austral\ApiBundle\Bridge\EntityFile\ImageNormalizer:
+    arguments:
+      $mapping: '@austral.entity.mapping'
+      $generator: '@Austral\EntityFileBundle\File\Link\Generator'
+
+  # Called by the resources of the application
+  austral.api.image_normalizer:
+    alias: Austral\ApiBundle\Bridge\EntityFile\ImageNormalizer
+    public: true
+
+  # "images" in the data of an object with files
+  Austral\ApiBundle\Bridge\EntityFile\ImagesNormalizerExtension:
+    arguments:
+      $imageNormalizer: '@Austral\ApiBundle\Bridge\EntityFile\ImageNormalizer'
+    tags:
+      - { name: austral_api.normalizer_extension }

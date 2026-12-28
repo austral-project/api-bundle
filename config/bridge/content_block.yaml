@@ -1,0 +1,12 @@
+# Services of the bridge with content-block-bundle, loaded only when AustralContentBlockBundle is enabled
+# (AustralApiExtension).
+services:
+
+  # "blocks" in the data of an object with blocks, on the channel of the API
+  Austral\ApiBundle\Bridge\ContentBlock\BlocksNormalizerExtension:
+    arguments:
+      $renderer: '@Austral\ContentBlockBundle\Render\ContentBlockRenderer'
+      $areas: '@Austral\ContentBlockBundle\Area\AreaRegistry'
+      $channel: '%austral_api.content_block.channel%'
+    tags:
+      - { name: austral_api.normalizer_extension }
