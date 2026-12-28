@@ -101,11 +101,11 @@ final readonly class DomainsResource implements ApiResourceInterface
   public function collection(ApiContext $context): mixed
   {
     $domains = [];
-    foreach ($this->domainsManagement->getDomainsWithoutVirtual() as $host => $domain)
+    foreach ($this->domainsManagement->getDomainsWithoutVirtual() as $domain)
     {
       if (!$domain->getIsRedirect())
       {
-        $domains[] = self::normalize($domain, (string) $host);
+        $domains[] = self::normalize($domain);
       }
     }
 
@@ -117,16 +117,11 @@ final readonly class DomainsResource implements ApiResourceInterface
    */
   public function item(ApiContext $context, string $id): mixed
   {
-    $domain = $this->domainsManagement->getDomainById($id);
-    if (null === $domain)
+    foreach ($this->domainsManagement->getDomainsWithoutVirtual() as $domain)
     {
-      return null;
-    }
-    foreach ($this->domainsManagement->getDomainsWithoutVirtual() as $host => $one)
-    {
-      if ($one->getId() === $domain->getId() && !$one->getIsRedirect())
+      if ($domain->getId() === $id && !$domain->getIsRedirect())
       {
-        return self::normalize($one, (string) $host);
+        return self::normalize($domain);
       }
     }
 
@@ -137,18 +132,17 @@ final readonly class DomainsResource implements ApiResourceInterface
    * normalize
    *
    * @param DomainInterface<object> $domain
-   * @param string                  $host   Host of the domain in the current environment
    *
    * @return array<string, mixed>
    */
-  public static function normalize(DomainInterface $domain, string $host): array
+  public static function normalize(DomainInterface $domain): array
   {
     return [
       'id' => $domain->getId(),
       'keyname' => $domain->getKeyname(),
       'name' => $domain->getName(),
-      'host' => $host,
-      'url' => $domain->getScheme().'://'.$host,
+      'host' => $domain->getDomain(),
+      'url' => $domain->getScheme().'://'.$domain->getDomain(),
       'language' => $domain->getLanguage(),
       'isMaster' => $domain->getIsMaster(),
       'isLanguage' => $domain->getIsTranslate(),

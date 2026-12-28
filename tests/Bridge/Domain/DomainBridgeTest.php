@@ -52,7 +52,8 @@ final class DomainBridgeTest extends TestCase
   {
     [$austral, $docs, $english] = $this->domains();
     $redirect = $this->domain('redirect', 'Old', false, false, null, null, true);
-    $management = $this->management(['www.austral.test' => $austral, 'www.austral-docs.test' => $docs, 'en.austral-docs.test' => $english, 'old.austral.test' => $redirect]);
+    $redirect->method('getDomain')->willReturn('old.austral.test');
+    $management = $this->management([$austral, $docs, $english, $redirect]);
     $resource = new DomainsResource($management);
     $context = new ApiContext(Request::create('/api/v1/domains'));
 
@@ -104,7 +105,7 @@ final class DomainBridgeTest extends TestCase
     [$austral, $docs, $english] = $this->domains();
     $this->configs['austral'] = [DomainWebhookTargetProvider::KEY_URL => 'https://www.austral.test/api/revalidate', DomainWebhookTargetProvider::KEY_SECRET => 'secret-austral'];
     $this->configs['docs'] = [DomainWebhookTargetProvider::KEY_URL => ' https://www.austral-docs.test/api/revalidate '];
-    $management = $this->management(['www.austral.test' => $austral, 'www.austral-docs.test' => $docs, 'en.austral-docs.test' => $english]);
+    $management = $this->management([$austral, $docs, $english]);
     $provider = new DomainWebhookTargetProvider($management);
 
     self::assertEquals([new WebhookTarget('https://www.austral.test/api/revalidate', 'secret-austral')], $provider->getTargets('austral'));
@@ -154,8 +155,11 @@ final class DomainBridgeTest extends TestCase
   private function domains(): array
   {
     $austral = $this->domain('austral', 'Austral', true, false, 'fr');
+    $austral->method('getDomain')->willReturn('www.austral.test');
     $docs = $this->domain('docs', 'Austral Docs', false, false, 'fr');
+    $docs->method('getDomain')->willReturn('www.austral-docs.test');
     $english = $this->domain('docs-en', 'Austral Docs (English)', false, true, 'en', $docs);
+    $english->method('getDomain')->willReturn('en.austral-docs.test');
 
     return [$austral, $docs, $english];
   }
@@ -201,14 +205,20 @@ final class DomainBridgeTest extends TestCase
   /**
    * management
    *
-   * @param array<string, DomainInterface<object>> $domains By host
+   * @param list<DomainInterface<object>> $domains
    *
    * @return DomainsManagement<object>&MockObject
    */
   private function management(array $domains): DomainsManagement
   {
     $management = $this->createMock(DomainsManagement::class);
-    $management->method('getDomainsWithoutVirtual')->willReturn($domains);
+    // As DomainsManagement: the domains by id
+    $byId = [];
+    foreach ($domains as $domain)
+    {
+      $byId[$domain->getId()] = $domain;
+    }
+    $management->method('getDomainsWithoutVirtual')->willReturn($byId);
     $management->method('getDomainById')->willReturnCallback(static function (?string $id) use ($domains): ?DomainInterface {
       foreach ($domains as $domain)
       {

@@ -148,7 +148,13 @@ A token unknown, revoked or expired is refused with `401` (`WWW-Authenticate: Be
 
 ### Webhook
 
-When a content of the API is created, changed (published and unpublished included) or deleted, the bundle sends a `POST`:
+When a content of the API is created, changed (published and unpublished included) or deleted, the bundle sends a `POST`. A change of a part of a page saved alone is a change of the page: its translation (the title H1, the summary…), with content-block-bundle a block or a value of a block (`Webhook\WebhookRelayInterface`: the translation relays to its master, the block to its owner).
+
+```text
+value of a block → block → translation of the page → page: {"event": "updated", "type": "pages", …}
+```
+
+The body of the `POST`:
 
 ```json
 {"event": "updated", "type": "pages", "id": "12", "urls": ["https://www.austral.test/about"], "domain": "1", "date": "2026-06-01T10:00:00+00:00"}
@@ -236,6 +242,7 @@ The other points of extension, automatic with autoconfigure too:
 | `Normalizer\ApiNormalizerExtensionInterface` | `austral_api.normalizer_extension` | data added to the objects given to `ApiNormalizer` |
 | `Context\ApiContextInitializerInterface` | `austral_api.context_initializer` | the context of a request applied to the services of the site |
 | `Webhook\WebhookSubjectInterface` | `austral_api.webhook_subject` | the objects sent to the webhooks, and their description |
+| `Webhook\WebhookRelayInterface` | `austral_api.webhook_relay` | the object changed by the change of an object that is not a subject (a part of a content) |
 | `Webhook\WebhookTargetProviderInterface` | `austral_api.webhook_target_provider` | the URLs called for a content |
 
 Public services: `austral.api.normalizer` (`ApiNormalizer`) and, with entity-file-bundle, `austral.api.image_normalizer` (`ImageNormalizer`).

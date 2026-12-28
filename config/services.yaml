@@ -136,10 +136,16 @@ services:
     tags:
       - { name: messenger.message_handler, handles: Austral\ApiBundle\Webhook\Message\WebhookMessage }
 
+  # A translation is a change of its master (the title or the summary of a page)
+  Austral\ApiBundle\Webhook\TranslationWebhookRelay:
+    tags:
+      - { name: austral_api.webhook_relay }
+
   Austral\ApiBundle\Listener\WebhookDoctrineListener:
     arguments:
       $subjects: !tagged_iterator austral_api.webhook_subject
       $dispatcher: '@Austral\ApiBundle\Webhook\WebhookDispatcher'
+      $relays: !tagged_iterator austral_api.webhook_relay
     tags:
       - { name: doctrine.event_listener, event: postPersist }
       - { name: doctrine.event_listener, event: postUpdate }

@@ -18,6 +18,7 @@ use Austral\ApiBundle\Context\ApiContextInitializerInterface;
 use Austral\ApiBundle\Entity\Interfaces\ApiTokenInterface;
 use Austral\ApiBundle\Normalizer\ApiNormalizerExtensionInterface;
 use Austral\ApiBundle\Resource\ApiResourceInterface;
+use Austral\ApiBundle\Webhook\WebhookRelayInterface;
 use Austral\ApiBundle\Webhook\WebhookSubjectInterface;
 use Austral\ApiBundle\Webhook\WebhookTargetProviderInterface;
 use Symfony\Component\Config\FileLocator;
@@ -64,6 +65,11 @@ class AustralApiExtension extends Extension implements PrependExtensionInterface
    * Tag of the subjects of the webhooks (WebhookSubjectInterface).
    */
   public const string TAG_WEBHOOK_SUBJECT = 'austral_api.webhook_subject';
+
+  /**
+   * Tag of the relays of the webhooks (WebhookRelayInterface).
+   */
+  public const string TAG_WEBHOOK_RELAY = 'austral_api.webhook_relay';
 
   /**
    * Tag of the providers of targets of the webhooks (WebhookTargetProviderInterface).
@@ -151,6 +157,7 @@ class AustralApiExtension extends Extension implements PrependExtensionInterface
     $container->registerForAutoconfiguration(ApiContextInitializerInterface::class)->addTag(self::TAG_CONTEXT_INITIALIZER);
     $container->registerForAutoconfiguration(ApiNormalizerExtensionInterface::class)->addTag(self::TAG_NORMALIZER_EXTENSION);
     $container->registerForAutoconfiguration(WebhookSubjectInterface::class)->addTag(self::TAG_WEBHOOK_SUBJECT);
+    $container->registerForAutoconfiguration(WebhookRelayInterface::class)->addTag(self::TAG_WEBHOOK_RELAY);
     $container->registerForAutoconfiguration(WebhookTargetProviderInterface::class)->addTag(self::TAG_WEBHOOK_TARGET_PROVIDER);
   }
 

@@ -10,3 +10,12 @@ services:
       $channel: '%austral_api.content_block.channel%'
     tags:
       - { name: austral_api.normalizer_extension }
+
+  # A block or a value of a block is a change of the owner of the block (a page...)
+  Austral\ApiBundle\Bridge\ContentBlock\BlockWebhookRelay:
+    arguments:
+      $ownerClassResolver: '@Austral\ContentBlockBundle\Owner\OwnerClassResolver'
+      $entityManager: '@doctrine.orm.entity_manager'
+      $logger: '@?logger'
+    tags:
+      - { name: austral_api.webhook_relay }

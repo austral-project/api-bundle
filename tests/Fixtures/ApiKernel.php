@@ -199,6 +199,8 @@ final class ApiKernel extends Kernel
         'router' => ['utf8' => true],
         'http_client' => ['enabled' => false],
         'form' => ['enabled' => $this->admin],
+        // Always enabled: with symfony/validator installed, the framework needs it for the parameter validator.translation_domain
+        'validation' => ['enabled' => true, 'email_validation_mode' => 'html5'],
       ];
       // Messenger: enabled by the framework when it is installed
       $framework['messenger'] = ['enabled' => $this->messenger];
@@ -207,7 +209,6 @@ final class ApiKernel extends Kernel
         $framework += [
           'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
           'csrf_protection' => true,
-          'validation' => ['email_validation_mode' => 'html5'],
           'translator' => ['default_path' => '%kernel.project_dir%/translations', 'fallbacks' => ['en']],
           'assets' => true,
         ];

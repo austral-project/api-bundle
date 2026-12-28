@@ -31,6 +31,7 @@ use Austral\ApiBundle\Tests\Fixtures\Entity\ApiToken;
 use Austral\ApiBundle\Webhook\Message\WebhookMessage;
 use Austral\ApiBundle\Webhook\Message\WebhookMessageHandler;
 use Austral\ApiBundle\Webhook\WebhookDispatcher;
+use Austral\ApiBundle\Webhook\WebhookRelayInterface;
 use Austral\ApiBundle\Webhook\WebhookSubjectInterface;
 use Austral\ApiBundle\Webhook\WebhookTargetProviderInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -136,6 +137,7 @@ final class ContainerTest extends ApiTestCase
       ApiContextInitializerInterface::class => AustralApiExtension::TAG_CONTEXT_INITIALIZER,
       ApiNormalizerExtensionInterface::class => AustralApiExtension::TAG_NORMALIZER_EXTENSION,
       WebhookSubjectInterface::class => AustralApiExtension::TAG_WEBHOOK_SUBJECT,
+      WebhookRelayInterface::class => AustralApiExtension::TAG_WEBHOOK_RELAY,
       WebhookTargetProviderInterface::class => AustralApiExtension::TAG_WEBHOOK_TARGET_PROVIDER,
     ] as $interface => $tag)
     {

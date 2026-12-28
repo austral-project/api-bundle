@@ -86,8 +86,12 @@ final readonly class ImageNormalizer
       return null;
     }
     $filePath = $fieldMapping->getObjectFilePath($object);
-    $url = null !== $filePath && AustralTools::isImage($filePath) ? $this->url($object, $fieldname, 'original') : null;
-    if (null === $url || null === $filePath)
+    if (null === $filePath || !AustralTools::isImage($filePath))
+    {
+      return null;
+    }
+    $url = $this->url($object, $fieldname, 'original');
+    if (null === $url)
     {
       return null;
     }

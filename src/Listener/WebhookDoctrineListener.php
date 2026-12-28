@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\ApiBundle\Listener;
 
 use Austral\ApiBundle\Webhook\WebhookDispatcher;
+use Austral\ApiBundle\Webhook\WebhookRelayInterface;
 use Austral\ApiBundle\Webhook\WebhookSubjectInterface;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
@@ -27,26 +28,40 @@ use Symfony\Contracts\Service\ResetInterface;
  * The creation (postPersist), the change (postUpdate) and the deletion (preRemove) of the objects of the subjects of
  * the webhooks (tag austral_api.webhook_subject): a created or changed object is described after the flush (its URLs
  * are known then), a deleted object before its deletion; the events go to the WebhookDispatcher at postFlush, which
- * sends them. The objects kept are forgotten between two requests (kernel.reset).
+ * sends them. An object that is not a subject is followed by the relays (tag austral_api.webhook_relay) to the subject
+ * it changes (the translation of a page, a block of the page…): its creation, change or deletion is a change of this
+ * subject. The objects kept are forgotten between two requests (kernel.reset).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class WebhookDoctrineListener implements ResetInterface
 {
   /**
+   * The most relays followed from an object to its subject.
+   */
+  public const int MAX_RELAYS = 5;
+
+  /**
    * @var array<int, array{0: string, 1: object}> Objects created or changed by the flush in progress, by object id
    */
   private array $saved = [];
+
+  /**
+   * @var array<int, true> Objects of the subjects deleted by the flush in progress, by object id
+   */
+  private array $deleted = [];
 
   /**
    * WebhookDoctrineListener constructor
    *
    * @param iterable<WebhookSubjectInterface> $subjects
    * @param WebhookDispatcher                 $dispatcher
+   * @param iterable<WebhookRelayInterface>   $relays
    */
   public function __construct(
     private readonly iterable $subjects,
     private readonly WebhookDispatcher $dispatcher,
+    private readonly iterable $relays = [],
   ) {
   }
 
@@ -76,6 +91,7 @@ final class WebhookDoctrineListener implements ResetInterface
 
   /**
    * preRemove
+   * A subject is described now (its URLs are deleted with it); another object is a change of its subject.
    *
    * @param PreRemoveEventArgs $args
    *
@@ -84,9 +100,17 @@ final class WebhookDoctrineListener implements ResetInterface
   public function preRemove(PreRemoveEventArgs $args): void
   {
     $object = $args->getObject();
-    unset($this->saved[spl_object_id($object)]);
     $subject = $this->subject($object);
-    $content = $subject?->describe($object);
+    if (null === $subject)
+    {
+      $this->save(WebhookDispatcher::EVENT_UPDATED, $object);
+
+      return;
+    }
+    $id = spl_object_id($object);
+    unset($this->saved[$id]);
+    $this->deleted[$id] = true;
+    $content = $subject->describe($object);
     if (null !== $content)
     {
       $this->dispatcher->add(WebhookDispatcher::EVENT_DELETED, $content);
@@ -103,10 +127,26 @@ final class WebhookDoctrineListener implements ResetInterface
   public function postFlush(PostFlushEventArgs $args): void
   {
     $saved = $this->saved;
+    $deleted = $this->deleted;
     $this->saved = [];
+    $this->deleted = [];
+    $targets = [];
     foreach ($saved as [$event, $object])
     {
-      $content = $this->subject($object)?->describe($object);
+      [$event, $target] = $this->target($event, $object);
+      $id = null !== $target ? spl_object_id($target) : null;
+      if (null === $id || isset($deleted[$id]))
+      {
+        continue;
+      }
+      if (WebhookDispatcher::EVENT_CREATED !== ($targets[$id][0] ?? null))
+      {
+        $targets[$id] = [$event, $target];
+      }
+    }
+    foreach ($targets as [$event, $target])
+    {
+      $content = $this->subject($target)?->describe($target);
       if (null !== $content)
       {
         $this->dispatcher->add($event, $content);
@@ -121,11 +161,13 @@ final class WebhookDoctrineListener implements ResetInterface
   public function reset(): void
   {
     $this->saved = [];
+    $this->deleted = [];
   }
 
   /**
    * save
-   * Keeps an object of a subject for the end of the flush; a created object stays created.
+   * Keeps an object of a subject, or an object that a relay follows, for the end of the flush (the relays are followed
+   * then, when the flush is over); a created object stays created.
    *
    * @param string $event
    * @param object $object
@@ -134,7 +176,7 @@ final class WebhookDoctrineListener implements ResetInterface
    */
   private function save(string $event, object $object): void
   {
-    if (null === $this->subject($object))
+    if (null === $this->subject($object) && !$this->isRelayed($object))
     {
       return;
     }
@@ -146,11 +188,38 @@ final class WebhookDoctrineListener implements ResetInterface
   }
 
   /**
+   * target
+   * The object of the subject of an object: the object itself, or the subject found by the relays (then changed), with
+   * the event; no object when no subject is found.
+   *
+   * @param string $event
+   * @param object $object
+   *
+   * @return array{0: string, 1: object|null}
+   */
+  private function target(string $event, object $object): array
+  {
+    $target = $object;
+    for ($relays = 0; null === $this->subject($target); ++$relays)
+    {
+      $next = $relays < self::MAX_RELAYS ? $this->relay($target) : null;
+      if (null === $next || $next === $target)
+      {
+        return [$event, null];
+      }
+      $target = $next;
+      $event = WebhookDispatcher::EVENT_UPDATED;
+    }
+
+    return [$event, $target];
+  }
+
+  /**
    * subject
    *
    * @param object $object
    *
-   * @return WebhookSubjectInterface|null The first subject that supports the object
+   * @return WebhookSubjectInterface|null
    */
   private function subject(object $object): ?WebhookSubjectInterface
   {
@@ -159,6 +228,47 @@ final class WebhookDoctrineListener implements ResetInterface
       if ($subject->supports($object))
       {
         return $subject;
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * isRelayed
+   *
+   * @param object $object
+   *
+   * @return bool
+   */
+  private function isRelayed(object $object): bool
+  {
+    foreach ($this->relays as $relay)
+    {
+      if ($relay->supports($object))
+      {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * relay
+   * The object changed by the change of an object, by the first relay that supports it.
+   *
+   * @param object $object
+   *
+   * @return object|null
+   */
+  private function relay(object $object): ?object
+  {
+    foreach ($this->relays as $relay)
+    {
+      if ($relay->supports($object))
+      {
+        return $relay->relay($object);
       }
     }
 
