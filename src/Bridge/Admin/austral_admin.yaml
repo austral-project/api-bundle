@@ -26,7 +26,7 @@ austral_admin:
         explorer:
           name:                   Explore the API
           picto:                  austral-picto/terminal
-          pictoTile:              search
+          pictoTile:              code
           route:                  explorer
           class:                  Austral\ApiBundle\Bridge\Admin\ApiExplorerAdmin
           translate:              male_c
