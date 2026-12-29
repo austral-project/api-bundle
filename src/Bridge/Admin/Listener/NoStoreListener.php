@@ -19,8 +19,8 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 /**
  * Austral No Store Listener.
  *
- * The response of a request marked by ApiTokenAdmin (a token just created, shown once) is private and not stored:
- * neither the browser nor a proxy keeps the token.
+ * The response of a request marked by ApiTokenAdmin (a token just created, shown once) or by ApiExplorerAdmin (the
+ * answer of a try, that can hold drafts) is private and not stored: neither the browser nor a proxy keeps it.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */

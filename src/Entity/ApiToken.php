@@ -22,7 +22,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Austral Api Token.
  *
- * Mapped superclass of the preview token of the application (App\Entity\Austral\ApiBundle\ApiToken), linked to
+ * Mapped superclass of the token of the application (App\Entity\Austral\ApiBundle\ApiToken), linked to
  * no user.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -56,6 +56,12 @@ abstract class ApiToken extends Entity implements ApiTokenInterface
    */
   #[ORM\Column(name: 'token_prefix', type: Types::STRING, length: 16)]
   protected string $tokenPrefix = '';
+
+  /**
+   * @var bool
+   */
+  #[ORM\Column(name: 'preview', type: Types::BOOLEAN, options: ['default' => false])]
+  protected bool $preview = false;
 
   /**
    * @var \DateTimeImmutable
@@ -112,6 +118,7 @@ abstract class ApiToken extends Entity implements ApiTokenInterface
       'id' => $this->getId(),
       'name' => $this->name,
       'prefix' => $this->tokenPrefix,
+      'preview' => $this->preview,
       'createdAt' => $this->createdAt->format(\DATE_ATOM),
       'expiresAt' => $this->expiresAt->format(\DATE_ATOM),
       'lastUsedAt' => $this->lastUsedAt?->format(\DATE_ATOM),
@@ -169,6 +176,24 @@ abstract class ApiToken extends Entity implements ApiTokenInterface
   public function setTokenPrefix(string $tokenPrefix): self
   {
     $this->tokenPrefix = $tokenPrefix;
+
+    return $this;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function isPreview(): bool
+  {
+    return $this->preview;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function setPreview(bool $preview): self
+  {
+    $this->preview = $preview;
 
     return $this;
   }

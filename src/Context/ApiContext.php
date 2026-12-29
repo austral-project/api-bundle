@@ -21,7 +21,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * What a request of the API asks for, given to the resources: the request, the language (?language=, the language of
  * the request otherwise), the domain asked for (?domain=, as given: the bridge of domain-bundle reads it) and the
- * preview (a valid preview token: the content not published yet is shown). The context initializers apply it to the
+ * preview (a token with the right of preview, or a request of the explorer of the admin: the content not published yet
+ * is shown). The context initializers apply it to the
  * services of the site before the resources read (ApiContextInitializerInterface).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -44,13 +45,15 @@ final readonly class ApiContext
    * @param Request                $request
    * @param string|null            $requestedLanguage The language asked for (?language=), null when none is asked
    * @param string|null            $domain            The domain asked for (?domain=), as given, null when none is asked
-   * @param ApiTokenInterface|null $token             The valid preview token of the request
+   * @param ApiTokenInterface|null $token             The valid token of the request
+   * @param bool                   $preview           Whether the content not published yet is shown without token (the explorer of the admin)
    */
   public function __construct(
     private Request $request,
     private ?string $requestedLanguage = null,
     private ?string $domain = null,
     private ?ApiTokenInterface $token = null,
+    private bool $preview = false,
   ) {
   }
 
@@ -59,13 +62,14 @@ final readonly class ApiContext
    * The context of a request: its parameters ?language= and ?domain= (queryString()).
    *
    * @param Request                $request
-   * @param ApiTokenInterface|null $token   The valid preview token of the request
+   * @param ApiTokenInterface|null $token   The valid token of the request
+   * @param bool                   $preview Whether the content not published yet is shown without token
    *
    * @return self
    */
-  public static function fromRequest(Request $request, ?ApiTokenInterface $token = null): self
+  public static function fromRequest(Request $request, ?ApiTokenInterface $token = null, bool $preview = false): self
   {
-    return new self($request, self::queryString($request, self::PARAMETER_LANGUAGE), self::queryString($request, self::PARAMETER_DOMAIN), $token);
+    return new self($request, self::queryString($request, self::PARAMETER_LANGUAGE), self::queryString($request, self::PARAMETER_DOMAIN), $token, $preview);
   }
 
   /**
@@ -112,7 +116,7 @@ final readonly class ApiContext
   /**
    * getToken
    *
-   * @return ApiTokenInterface|null The valid preview token of the request
+   * @return ApiTokenInterface|null The valid token of the request
    */
   public function getToken(): ?ApiTokenInterface
   {
@@ -121,13 +125,13 @@ final readonly class ApiContext
 
   /**
    * isPreview
-   * Whether the request has a valid preview token: the content not published yet (drafts) is shown.
+   * Whether the token of the request has the right of preview: the content not published yet (drafts) is shown.
    *
    * @return bool
    */
   public function isPreview(): bool
   {
-    return null !== $this->token;
+    return $this->preview || true === $this->token?->isPreview();
   }
 
   /**

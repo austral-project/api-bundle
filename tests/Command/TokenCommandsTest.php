@@ -46,6 +46,7 @@ final class TokenCommandsTest extends ApiTestCase
     $entity = $this->doctrine()->getRepository(ApiTokenInterface::class)->findOneBy(['tokenHash' => hash('sha256', $token)]);
     self::assertInstanceOf(ApiTokenInterface::class, $entity);
     self::assertSame('Preview of Storybook', $entity->getName());
+    self::assertFalse($entity->isPreview(), 'The published content only, without --preview.');
     self::assertSame(substr($token, 0, 16), $entity->getTokenPrefix());
     self::assertEquals(new \DateTimeImmutable('2026-07-01T10:00:00+00:00'), $entity->getExpiresAt());
 

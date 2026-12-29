@@ -3,9 +3,9 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # A preview token of the API just created (ApiTokenAdmin::generate()): the response of the POST itself, the only time
+ # A token of the API just created (ApiTokenAdmin::generate()): the response of the POST itself, the only time
  # the token is shown (it is not stored, nor kept in the session or in a flash message; the response has
- # Cache-Control: no-store). Variables: module, action, austral_api_token: token, name, expires_at, api_url (URL of the
+ # Cache-Control: no-store). Variables: module, action, austral_api_token: token, name, preview, expires_at, api_url (URL of the
  # API), list_url (the list of the tokens). The buttons "copy" use the component Clipboard of design-bundle
  # (data-clipboard): no inline script.
  # Override it in templates/bundles/AustralApiBundle/admin/token-created.html.twig.
@@ -31,6 +31,7 @@
 
       <twig:Austral:Details title="{{ 'api.tokens.created.details'|trans }}" items="{{ [
         {label: 'api.tokens.fields.name'|trans, value: austral_api_token.name},
+        {label: 'api.tokens.fields.content'|trans, value: ('api.tokens.content.' ~ (austral_api_token.preview ? 'preview' : 'published'))|trans},
         {label: 'api.tokens.fields.expiresAt'|trans, value: austral_api_token.expires_at|date('Y-m-d H:i')},
         {label: 'api.tokens.created.api_url'|trans, value: austral_api_token.api_url},
         {label: 'api.tokens.created.header'|trans, value: 'Authorization: Bearer …'},

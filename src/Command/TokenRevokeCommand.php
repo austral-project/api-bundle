@@ -25,7 +25,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Austral Token Revoke Command: austral:api:token:revoke.
  *
- * Revokes a preview token of the API, by its id (austral:api:token:list): the token is refused from now on (401), it
+ * Revokes a token of the API, by its id (austral:api:token:list): the token is refused from now on (401), it
  * stays in the list as revoked.
  *
  *   php bin/console austral:api:token:revoke 0193a5c2-...
@@ -53,7 +53,7 @@ class TokenRevokeCommand extends Command
   protected function configure(): void
   {
     $this
-      ->setDescription('Revokes a preview token of the API')
+      ->setDescription('Revokes a token of the API')
       ->addArgument('id', InputArgument::REQUIRED, 'Id of the token (austral:api:token:list)');
   }
 

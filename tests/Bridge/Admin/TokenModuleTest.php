@@ -85,7 +85,7 @@ final class TokenModuleTest extends ApiTestCase
     self::assertStringContainsString($existing->entity->getTokenPrefix().'…', $html);
     self::assertStringNotContainsString($existing->token, $html);
     self::assertStringNotContainsString($existing->entity->getTokenHash(), $html);
-    $form = $crawler->filter('form#austral-api-token-create')->form(['name' => 'Preview of Storybook', 'days' => '30']);
+    $form = $crawler->filter('form#austral-api-token-create')->form(['name' => 'Preview of Storybook', 'content' => 'preview', 'days' => '30']);
 
     $this->client->submit($form);
 
@@ -97,6 +97,7 @@ final class TokenModuleTest extends ApiTestCase
     $created = $this->doctrine()->getRepository(ApiTokenInterface::class)->findOneBy(['tokenHash' => hash('sha256', $matches[0] ?? '')]);
     self::assertInstanceOf(ApiTokenInterface::class, $created);
     self::assertSame('Preview of Storybook', $created->getName());
+    self::assertTrue($created->isPreview(), 'The right chosen in the form.');
 
     $crawler = $this->client->request('GET', self::LIST);
     $revoke = $crawler->filter('form[action$="/api/tokens/revoke"]')->reduce(static fn ($form): bool => $created->getId() === $form->filter('input[name="id"]')->attr('value'))->form();

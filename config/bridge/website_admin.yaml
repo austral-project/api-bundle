@@ -1,0 +1,8 @@
+# Services of the bridge with website-bundle in the admin, loaded only when AustralWebsiteBundle, AustralSeoBundle,
+# AustralAdminBundle and AustralFormBundle are enabled (AustralApiExtension).
+services:
+
+  # The field "Visible in the API" of the form of a variable
+  Austral\ApiBundle\Bridge\Website\ConfigFormListener:
+    tags:
+      - { name: kernel.event_listener, event: austral.admin.form.configure, method: formConfigure }

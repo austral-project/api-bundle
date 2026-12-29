@@ -13,7 +13,12 @@ declare(strict_types=1);
 
 namespace Austral\ApiBundle\Tests\Bridge\Website;
 
+use Austral\AdminBundle\Event\FormAdminEvent;
+use Austral\AdminBundle\Module\Module;
+use Austral\AdminBundle\Module\ModuleDefinition;
+use Austral\AdminBundle\Security\ModuleAccess;
 use Austral\ApiBundle\Bridge\Seo\RedirectionNormalizer;
+use Austral\ApiBundle\Bridge\Website\ConfigFormListener;
 use Austral\ApiBundle\Bridge\Website\ConfigResource;
 use Austral\ApiBundle\Bridge\Website\PagesResource;
 use Austral\ApiBundle\Bridge\Website\PageVisibility;
@@ -24,6 +29,7 @@ use Austral\ApiBundle\Entity\Interfaces\ApiTokenInterface;
 use Austral\ApiBundle\Normalizer\ApiNormalizer;
 use Austral\ApiBundle\Normalizer\ApiNormalizerExtensionInterface;
 use Austral\Contracts\Enum\PublicationStatus;
+use Austral\FormBundle\Mapper\FormMapper;
 use Austral\SeoBundle\Configuration\SeoConfiguration;
 use Austral\SeoBundle\Context\UrlContext;
 use Austral\SeoBundle\Context\UrlContextProviderInterface;
@@ -39,12 +45,14 @@ use Austral\SeoBundle\Routing\UrlGenerator;
 use Austral\SeoBundle\Routing\UrlResolver;
 use Austral\WebsiteBundle\Config\ConfigVariable;
 use Austral\WebsiteBundle\Configuration\WebsiteConfiguration;
+use Austral\WebsiteBundle\Entity\Interfaces\ConfigInterface;
 use Austral\WebsiteBundle\Entity\Interfaces\PageInterface;
 use Austral\WebsiteBundle\EntityManager\PageEntityManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * The bridge with website-bundle: the pages (by path, the list, by id, the redirection of a path), the visibility (the
@@ -54,6 +62,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[CoversClass(PageVisibility::class)]
 #[CoversClass(TreeResource::class)]
 #[CoversClass(ConfigResource::class)]
+#[CoversClass(ConfigFormListener::class)]
 #[CoversClass(PageWebhookSubject::class)]
 final class WebsiteBridgeTest extends TestCase
 {
@@ -179,12 +188,28 @@ final class WebsiteBridgeTest extends TestCase
   {
     $variables = $this->createMock(ConfigVariable::class);
     $variables->method('getAllVariables')->willReturn([
-      'site.name' => ['key' => 'site.name', 'label' => 'Name', 'type' => 'text', 'value' => 'Austral', 'object' => null],
-      'site.index' => ['key' => 'site.index', 'label' => 'Index', 'type' => 'boolean', 'value' => true, 'object' => null],
+      'site.name' => ['key' => 'site.name', 'label' => 'Name', 'type' => 'text', 'value' => 'Austral', 'object' => null, 'exposed' => true],
+      'site.index' => ['key' => 'site.index', 'label' => 'Index', 'type' => 'boolean', 'value' => true, 'object' => null, 'exposed' => true],
+      'service.key' => ['key' => 'service.key', 'label' => 'Key', 'type' => 'text', 'value' => 'not-for-the-api', 'object' => null, 'exposed' => false],
     ]);
     $resource = new ConfigResource($variables);
 
     self::assertEquals((object) ['site.name' => ['type' => 'text', 'value' => 'Austral'], 'site.index' => ['type' => 'boolean', 'value' => true]], $resource->collection($this->context()));
+  }
+
+  public function testTheFieldOfTheFormOfAVariable(): void
+  {
+    $module = new Module(ModuleDefinition::fromArray(['key' => 'config', 'path' => 'config']), new ModuleAccess($this->createStub(AuthorizationCheckerInterface::class)));
+    $config = $this->createStub(ConfigInterface::class);
+    $mapper = new FormMapper('config', null, $config);
+
+    new ConfigFormListener()->formConfigure(new FormAdminEvent($module, Request::create('/'), $mapper, $config, false));
+
+    self::assertTrue($mapper->hasField(ConfigFormListener::FIELD));
+
+    $other = new FormMapper('other');
+    new ConfigFormListener()->formConfigure(new FormAdminEvent($module, Request::create('/'), $other, new \stdClass(), false));
+    self::assertFalse($other->hasField(ConfigFormListener::FIELD), 'Only the form of a variable.');
   }
 
   public function testTheWebhookOfThePages(): void
@@ -261,7 +286,7 @@ final class WebsiteBridgeTest extends TestCase
    */
   private function context(bool $preview = false, array $query = []): ApiContext
   {
-    return ApiContext::fromRequest(Request::create('/api/v1/pages', 'GET', $query), $preview ? $this->createStub(ApiTokenInterface::class) : null);
+    return ApiContext::fromRequest(Request::create('/api/v1/pages', 'GET', $query), $preview ? $this->token() : null);
   }
 
   /**
@@ -412,5 +437,19 @@ final class WebsiteBridgeTest extends TestCase
     $provider->method('getCurrentContext')->willReturn($this->urlContext);
 
     return $provider;
+  }
+
+  /**
+   * token
+   * A token with the right of preview.
+   *
+   * @return ApiTokenInterface
+   */
+  private function token(): ApiTokenInterface
+  {
+    $token = $this->createStub(ApiTokenInterface::class);
+    $token->method('isPreview')->willReturn(true);
+
+    return $token;
   }
 }

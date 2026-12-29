@@ -18,7 +18,7 @@ use Random\RandomException;
 /**
  * Austral Api Token Generator.
  *
- * The preview tokens of the API: PREFIX followed by 32 random bytes (random_bytes) in hexadecimal. The
+ * The tokens of the API: PREFIX followed by 32 random bytes (random_bytes) in hexadecimal. The
  * prefix makes a leaked token easy to recognize (secret scanners); only the SHA-256 of the token is stored.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>

@@ -1,4 +1,4 @@
-# Module of api-bundle in admin-bundle, added before the configuration of the application
+# Modules of api-bundle in admin-bundle, added before the configuration of the application
 # (AustralApiExtension::prepend()). The application changes or disables it in config/packages/austral_admin.yaml:
 #
 #   austral_admin:
@@ -7,7 +7,11 @@
 #         children:
 #           tokens: { enabled: false }
 #
-# The preview tokens of the API (ApiTokenAdmin): creation (shown once), revocation; never the token nor its hash.
+# The explorer of the API (ApiExplorerAdmin): its paths and a try, without token. Roles: ROLE_API_EXPLORER (page),
+# ROLE_API_EXPLORER_CALL (a try on the published content), ROLE_API_EXPLORER_PREVIEW (with the drafts) and
+# ROLE_API_EXPLORER_DESCRIPTION (the file openapi.json).
+#
+# The tokens of the API (ApiTokenAdmin): creation (shown once), revocation; never the token nor its hash.
 # Roles: ROLE_API (container), ROLE_API_TOKENS (page) and the roles of its actions, that only a root user has until a
 # root user gives them to a group.
 austral_admin:
@@ -19,6 +23,18 @@ austral_admin:
       navigation:
         position:                 2000
       children:
+        explorer:
+          name:                   Explore the API
+          picto:                  austral-picto/terminal
+          pictoTile:              search
+          route:                  explorer
+          class:                  Austral\ApiBundle\Bridge\Admin\ApiExplorerAdmin
+          translate:              male_c
+          actions:
+            index:                index
+            call:                 call
+            preview:              preview
+            description:          description
         tokens:
           name:                   API tokens
           picto:                  austral-picto/plug

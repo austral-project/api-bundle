@@ -24,11 +24,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Austral Token Create Command: austral:api:token:create.
  *
- * Creates a preview token of the API, with the ApiTokenIssuer (the same rules as the module "API tokens" of the
+ * Creates a token of the API, with the ApiTokenIssuer (the same rules as the module "API tokens" of the
  * admin). The token is shown once: only its SHA-256 is stored. The front-end sends it in the header
- * "Authorization: Bearer <token>" to read the content not published yet.
+ * "Authorization: Bearer <token>"; with --preview, it also reads the content not published yet.
  *
- *   php bin/console austral:api:token:create "Next.js preview" --days=30
+ *   php bin/console austral:api:token:create "Next.js preview" --days=30 --preview
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -51,9 +51,10 @@ class TokenCreateCommand extends Command
   protected function configure(): void
   {
     $this
-      ->setDescription('Creates a preview token of the API, shown once')
+      ->setDescription('Creates a token of the API, shown once')
       ->addArgument('name', InputArgument::REQUIRED, 'Name of the token (the front-end that uses it)')
-      ->addOption('days', null, InputOption::VALUE_REQUIRED, \sprintf('Days before the token expires, %d at most', ApiTokenIssuer::MAX_DAYS), (string) ApiTokenIssuer::DEFAULT_DAYS);
+      ->addOption('days', null, InputOption::VALUE_REQUIRED, \sprintf('Days before the token expires, %d at most', ApiTokenIssuer::MAX_DAYS), (string) ApiTokenIssuer::DEFAULT_DAYS)
+      ->addOption('preview', null, InputOption::VALUE_NONE, 'The token also shows the content not published yet (drafts) and the protected pages');
   }
 
   /**
@@ -79,9 +80,9 @@ class TokenCreateCommand extends Command
       return Command::INVALID;
     }
 
-    $issued = $this->issuer->issue($name, (int) $days);
+    $issued = $this->issuer->issue($name, (int) $days, true === $input->getOption('preview'));
 
-    $io->success(\sprintf('Token "%s" created, it expires on %s.', $issued->entity->getName(), $issued->entity->getExpiresAt()->format('Y-m-d H:i')));
+    $io->success(\sprintf('Token "%s" created (%s), it expires on %s.', $issued->entity->getName(), $issued->entity->isPreview() ? 'published content and drafts' : 'published content', $issued->entity->getExpiresAt()->format('Y-m-d H:i')));
     $io->writeln('Copy it now, it will not be shown again:');
     $io->newLine();
     $io->writeln($issued->token);

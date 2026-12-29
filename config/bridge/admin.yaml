@@ -1,7 +1,7 @@
 # Services of the bridge with admin-bundle, loaded only when AustralAdminBundle is enabled (AustralApiExtension).
 services:
 
-  # Module api/tokens: creation and revocation of the preview tokens (src/Bridge/Admin/austral_admin.yaml)
+  # Module api/tokens: creation and revocation of the tokens (src/Bridge/Admin/austral_admin.yaml)
   Austral\ApiBundle\Bridge\Admin\ApiTokenAdmin:
     arguments:
       $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
@@ -12,7 +12,37 @@ services:
     tags:
       - { name: austral.admin }
 
-  # The page of a token just created is not stored
+  # Module api/explorer: the paths of the API and a try (src/Bridge/Admin/austral_admin.yaml)
+  Austral\ApiBundle\Bridge\Admin\ApiExplorer:
+    arguments:
+      $openApiBuilder: '@Austral\ApiBundle\OpenApi\OpenApiBuilder'
+      $resources: '@Austral\ApiBundle\Resource\ApiResourceRegistry'
+      $contextFactory: '@Austral\ApiBundle\Context\ApiContextFactory'
+      $path: '@Austral\ApiBundle\Http\ApiPath'
+      $translator: '@translator'
+      $scope: '@Austral\ApiBundle\Bridge\Admin\ApiExplorerScope'
+      $logger: '@?logger'
+
+  # The sites and the languages that the user may read with the explorer
+  Austral\ApiBundle\Bridge\Admin\ApiExplorerScope:
+    arguments:
+      $contentLanguages: '@Austral\AdminBundle\Module\ContentLanguages'
+      $httpRequest: '@Austral\HttpBundle\Services\HttpRequest'
+      $urlContextProvider: '@?Austral\SeoBundle\Context\UrlContextProviderInterface'
+      $adminUrlContexts: '@?Austral\SeoBundle\Bridge\Admin\AdminUrlContexts'
+      $domainsManagement: '@?Austral\DomainBundle\Services\DomainsManagement'
+      $domainScope: '@?Austral\DomainBundle\Scope\DomainScopeInterface'
+
+  Austral\ApiBundle\Bridge\Admin\ApiExplorerAdmin:
+    arguments:
+      $explorer: '@Austral\ApiBundle\Bridge\Admin\ApiExplorer'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $access: '%austral_api.access%'
+    tags:
+      - { name: austral.admin }
+
+  # The page of a token just created and the answer of a try are not stored
   Austral\ApiBundle\Bridge\Admin\Listener\NoStoreListener:
     tags:
       - { name: kernel.event_listener, event: kernel.response, method: onResponse, priority: -32 }

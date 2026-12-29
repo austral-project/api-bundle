@@ -1,0 +1,152 @@
+{#
+ # This file is part of the Austral Api Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # The explorer of the API (ApiExplorerAdmin::index(), page module api/explorer): its entries, the parameters of an entry,
+ # the answer of the last try and the fields of the data. Variables: module, action, austral_api_explorer: entries,
+ # entry (path, label, help), parameters (name, label, help, required), fields (label, description, value), domains,
+ # values, url, curl, result (status, body, truncated, duration, size, preview; null without try), can_call,
+ # can_preview, can_download. A try is sent in POST with the CSRF token of the admin. The buttons "copy" use the component
+ # Clipboard of design-bundle (data-clipboard): no inline script.
+ # Override it in templates/bundles/AustralApiBundle/admin/explorer.html.twig.
+ #}
+{%- extends '@AustralAdmin/module/page.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+
+{%- block content -%}
+  {{- parent() -}}
+  {%- set explorer = austral_api_explorer -%}
+  <div class="section-theme-secondary">
+    {%- if explorer.entry is null -%}
+      <section class="austral-admin-card">
+        <twig:Austral:Text size="sm" value="{{ 'api.explorer.none'|trans({}, 'austral')|e }}"/>
+      </section>
+    {%- else -%}
+      <div class="austral-admin-columns">
+        {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+        <nav class="austral-admin-card" aria-labelledby="austral-api-explorer-entries">
+          <twig:Austral:Title htmlTag="h2" size="sm" value="{{ 'api.explorer.entries'|trans({}, 'austral')|e }}" id="austral-api-explorer-entries"/>
+          <ul class="austral-admin-columns-list">
+            {%- for entry in explorer.entries -%}
+              {%- set current = entry.path == explorer.entry.path -%}
+              <li>
+                <twig:Austral:Button href="{{ austral_admin_module_url(module, 'list', {entry: entry.path}) }}" entitled="{{ entry.label }}" additional="{{ entry.path }}" additionalUppercase="{{ false }}" theme="{{ current ? 'solid' : 'outline' }}" size="sm" align="extended" full="{{ true }}" {{ ...(current ? {'aria-current': 'page'} : {}) }}/>
+              </li>
+            {%- endfor -%}
+          </ul>
+          {%- if explorer.can_download -%}
+            <twig:Austral:Button href="{{ austral_admin_module_url(module, 'description') }}" entitled="{{ 'api.explorer.download'|trans({}, 'austral') }}" theme="link" size="sm" isInternal="{{ false }}" download="">
+              <twig:block name="picto"><twig:Austral:Picto name="austral-picto/file-download"/></twig:block>
+            </twig:Austral:Button>
+          {%- endif -%}
+        </nav>
+
+        <div>
+          <section class="austral-admin-card" aria-labelledby="austral-api-explorer-path">
+            <div class="austral-admin-row">
+              <twig:Austral:Tag value="GET" color="primary"/>
+              <twig:Austral:Title htmlTag="h2" size="md" value="{{ explorer.entry.path|e }}" id="austral-api-explorer-path"/>
+            </div>
+            <twig:Austral:Text size="sm" value="{{ explorer.entry.help|e }}"/>
+            <form id="austral-api-explorer-form" method="post" action="{{ austral_admin_module_url(module, 'call') }}">
+              <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+              <input type="hidden" name="entry" value="{{ explorer.entry.path }}">
+              <ul class="austral-admin-fields">
+                {%- for parameter in explorer.parameters -%}
+                  {%- set field_id = 'austral-api-explorer-' ~ parameter.name -%}
+                  {%- set value = explorer.values[parameter.name]|default('') -%}
+                  {%- set select_choices = null -%}
+                  {%- if parameter.name == 'domain' and explorer.domains is not empty -%}
+                    {%- set select_choices = explorer.domains -%}
+                  {%- elseif parameter.name == 'language' and austral_admin_content_languages() is not empty -%}
+                    {%- set select_choices = {} -%}
+                    {%- for language in austral_admin_content_languages() -%}
+                      {%- set language_key = 'choices.language.' ~ language -%}
+                      {%- set select_choices = select_choices|merge({(language): language_key|trans != language_key ? language_key|trans : language}) -%}
+                    {%- endfor -%}
+                  {%- endif -%}
+                  <twig:Austral:Form:Row tag="li" typeField="{{ select_choices is null ? 'text' : 'select' }}" name="{{ field_id }}" labelPosition="external" required="{{ parameter.required }}">
+                    <twig:block name="label_external">
+                      <twig:Austral:Form:Label tag="label" for="{{ field_id }}" entitled="{{ parameter.label|e }}"/>
+                    </twig:block>
+                    <twig:block name="field">
+                      {%- if select_choices is null -%}
+                        <twig:Austral:Form:Fields:Input type="text" id="{{ field_id }}" name="p[{{ parameter.name }}]" value="{{ value }}" required="{{ parameter.required }}" datas="{{ {autocomplete: 'off', 'aria-describedby': field_id ~ '-helper'} }}"/>
+                      {%- else -%}
+                        {#- In the block, choices and value are the props of the component -#}
+                        {%- set selected_choice = value -%}
+                        {#- Not required: an empty value of a required select blocks the form in the browser -#}
+                        <twig:Austral:Form:Fields:Select id="{{ field_id }}" name="p[{{ parameter.name }}]" value="{{ value }}" required="{{ false }}">
+                          <twig:block name="choices">
+                            <option value="">{{ 'api.explorer.default'|trans({}, 'austral') }}</option>
+                            {%- for key, name in select_choices -%}
+                              <option value="{{ key }}"{% if key == selected_choice %} selected="selected"{% endif %}>{{ name }}</option>
+                            {%- endfor -%}
+                          </twig:block>
+                        </twig:Austral:Form:Fields:Select>
+                      {%- endif -%}
+                    </twig:block>
+                    <twig:block name="helper">
+                      <ul id="{{ field_id }}-helper" class="helper-content">
+                        <li class="value">{{ parameter.help }}</li>
+                      </ul>
+                    </twig:block>
+                  </twig:Austral:Form:Row>
+                {%- endfor -%}
+              </ul>
+              <div class="austral-admin-row">
+                <code class="austral-admin-code">{{ explorer.url }}</code>
+                <div class="austral-admin-row-end">
+                  <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'api.explorer.copy_curl'|trans({}, 'austral') }}" theme="outline" size="sm" pictoLoad="{{ false }}" data-clipboard="" data-clipboard-value="{{ explorer.curl }}" data-clipboard-message="{{ 'api.explorer.copied'|trans({}, 'austral') }}">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+                  </twig:Austral:Button>
+                  {%- if explorer.can_preview -%}
+                    <twig:Austral:Button htmlTag="button" type="submit" formaction="{{ austral_admin_module_url(module, 'preview') }}" entitled="{{ 'api.explorer.preview'|trans({}, 'austral') }}" theme="outline" size="sm" pictoLoad="{{ false }}">
+                      <twig:block name="picto"><twig:Austral:Picto name="austral-picto/eye"/></twig:block>
+                    </twig:Austral:Button>
+                  {%- endif -%}
+                  {%- if explorer.can_call -%}
+                    <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'api.explorer.call'|trans({}, 'austral') }}" size="sm" pictoLoad="{{ false }}">
+                      <twig:block name="picto"><twig:Austral:Picto name="austral-picto/play"/></twig:block>
+                    </twig:Austral:Button>
+                  {%- endif -%}
+                </div>
+              </div>
+            </form>
+          </section>
+
+          {%- if explorer.result is not null -%}
+            {%- set result = explorer.result -%}
+            <section class="austral-admin-card" aria-labelledby="austral-api-explorer-response">
+              <div class="austral-admin-row">
+                <twig:Austral:Title htmlTag="h2" size="sm" value="{{ 'api.explorer.response'|trans({}, 'austral')|e }}" id="austral-api-explorer-response"/>
+                <twig:Austral:Status status="{{ result.status == 200 ? 'success' : (result.status >= 500 ? 'error' : 'warning') }}" value="{{ result.status ~ '' }}"/>
+                <div class="austral-admin-row-end">
+                  <twig:Austral:Tag size="sm" value="{{ ('api.explorer.' ~ (result.preview ? 'drafts' : 'published'))|trans({}, 'austral') }}"/>
+                  <twig:Austral:Tag size="sm" value="{{ 'api.explorer.duration'|trans({'%value%': result.duration}, 'austral') }}"/>
+                  <twig:Austral:Tag size="sm" value="{{ ('api.explorer.' ~ (result.size < 1024 ? 'bytes' : 'size'))|trans({'%value%': result.size < 1024 ? result.size : (result.size / 1024)|round}, 'austral') }}"/>
+                  <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'api.explorer.copy'|trans({}, 'austral') }}" theme="outline" size="sm" pictoLoad="{{ false }}" data-clipboard="" data-clipboard-value="{{ result.body }}" data-clipboard-message="{{ 'api.explorer.copied'|trans({}, 'austral') }}">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+                  </twig:Austral:Button>
+                </div>
+              </div>
+              {%- if result.truncated -%}
+                <twig:Austral:Text size="sm" value="{{ 'api.explorer.truncated'|trans({}, 'austral')|e }}"/>
+              {%- endif -%}
+              <pre class="austral-admin-code" tabindex="0">{{ result.body }}</pre>
+            </section>
+          {%- endif -%}
+
+          {%- if explorer.fields is not empty -%}
+            <twig:Austral:Card id="austral-api-explorer-fields" title="{{ 'api.explorer.fields'|trans({}, 'austral') }}" titleTag="h2" collapsible="{{ true }}" open="{{ explorer.result is null }}">
+              <twig:block name="content">
+                <twig:Austral:Details items="{{ explorer.fields }}"/>
+              </twig:block>
+            </twig:Austral:Card>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+{%- endblock -%}

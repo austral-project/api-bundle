@@ -30,6 +30,7 @@ final class ConfigurationTest extends TestCase
   {
     self::assertSame([
       'path' => '/api',
+      'access' => 'token',
       'cors' => ['origins' => []],
       'cache' => ['max_age' => 0, 'shared_max_age' => 300],
       'webhook' => ['url' => null, 'secret' => null, 'timeout' => 5],
@@ -60,6 +61,7 @@ final class ConfigurationTest extends TestCase
     yield 'origin without scheme' => [['cors' => ['origins' => ['www.austral.test']]]];
     yield 'negative cache' => [['cache' => ['max_age' => -1]]];
     yield 'channel' => [['content_block' => ['channel' => 'API!']]];
+    yield 'access' => [['access' => 'private']];
     yield 'timeout' => [['webhook' => ['timeout' => 0]]];
   }
 

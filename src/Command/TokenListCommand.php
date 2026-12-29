@@ -24,7 +24,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Austral Token List Command: austral:api:token:list.
  *
- * Lists the preview tokens of the API, the last created first: id, name, prefix, dates and state; never the token nor
+ * Lists the tokens of the API, the last created first: id, name, prefix, right, dates and state; never the token nor
  * its hash.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -49,7 +49,7 @@ class TokenListCommand extends Command
    */
   protected function configure(): void
   {
-    $this->setDescription('Lists the preview tokens of the API');
+    $this->setDescription('Lists the tokens of the API');
   }
 
   /**
@@ -67,6 +67,7 @@ class TokenListCommand extends Command
       $token->getId(),
       $token->getName(),
       $token->getTokenPrefix().'…',
+      $token->isPreview() ? 'published, drafts' : 'published',
       $token->getCreatedAt()->format('Y-m-d H:i'),
       $token->getExpiresAt()->format('Y-m-d H:i'),
       $token->getLastUsedAt()?->format('Y-m-d H:i') ?? '-',
@@ -78,7 +79,7 @@ class TokenListCommand extends Command
 
       return Command::SUCCESS;
     }
-    $io->table(['Id', 'Name', 'Token', 'Created', 'Expires', 'Last used', 'State'], $rows);
+    $io->table(['Id', 'Name', 'Token', 'Content', 'Created', 'Expires', 'Last used', 'State'], $rows);
 
     return Command::SUCCESS;
   }

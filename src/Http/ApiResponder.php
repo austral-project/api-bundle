@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The responses of the API:
  * - the data: {"data": ...}, with an ETag (SHA-256 of the JSON) and 304 when If-None-Match has it; public
  *   (Cache-Control: public, max-age=<austral_api.cache.max_age>, s-maxage=<austral_api.cache.shared_max_age>), or
- *   private and not stored with a preview token; Vary: Origin, Authorization;
+ *   private with a token (max-age=<austral_api.cache.max_age>), not stored with the right of preview; Vary: Origin, Authorization;
  * - the errors: {"status": 404, "error": "not_found"}, never a trace nor a message, not stored.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -58,15 +58,16 @@ final readonly class ApiResponder
    *
    * @param Request $request
    * @param mixed   $data
-   * @param bool    $preview Whether the request has a valid preview token: private and not stored
+   * @param bool    $private Whether the request has a token: no shared cache stores the response
+   * @param bool    $preview Whether the content not published yet is shown: not stored
    *
    * @return Response 200, or 304 when the client has it already
    *
    * @throws \JsonException when the data cannot be encoded
    */
-  public function data(Request $request, mixed $data, bool $preview = false): Response
+  public function data(Request $request, mixed $data, bool $private = false, bool $preview = false): Response
   {
-    return $this->json($request, ['data' => $data], $preview);
+    return $this->json($request, ['data' => $data], $private, $preview);
   }
 
   /**
@@ -75,13 +76,14 @@ final readonly class ApiResponder
    *
    * @param Request              $request
    * @param array<string, mixed> $document
-   * @param bool                 $preview  Whether the request has a valid preview token: private and not stored
+   * @param bool                 $private  Whether the request has a token: no shared cache stores the response
+   * @param bool                 $preview  Whether the content not published yet is shown: not stored
    *
    * @return Response 200, or 304 when the client has it already
    *
    * @throws \JsonException when the document cannot be encoded
    */
-  public function json(Request $request, array $document, bool $preview = false): Response
+  public function json(Request $request, array $document, bool $private = false, bool $preview = false): Response
   {
     $json = json_encode($document, self::JSON_FLAGS);
     $response = new JsonResponse($json, Response::HTTP_OK, [], true);
@@ -90,6 +92,11 @@ final readonly class ApiResponder
     {
       $response->setPrivate();
       $response->headers->addCacheControlDirective('no-store');
+    }
+    elseif ($private)
+    {
+      $response->setPrivate();
+      $response->setMaxAge($this->maxAge);
     }
     else
     {

@@ -27,7 +27,7 @@ No other bundle is required. Each bundle installed adds its part to the API (bri
 | `austral/entity-file-bundle` | `images` in the data of an object with files |
 | `austral/domain-bundle` | the resource `domains`, the parameter `?domain=`, the webhook of each domain (form of the domain, with admin-bundle) |
 | `austral/http-bundle` | the parameter `?language=` given to the site; the maintenance answered in JSON |
-| `austral/admin-bundle` | the module "API tokens" (preview tokens) |
+| `austral/admin-bundle` | the modules "Explore the API" and "API tokens"; with website-bundle, the field "Visible in the API" of a variable |
 | `symfony/http-client` | the calls of the webhooks |
 | `symfony/messenger` | the calls of the webhooks sent asynchronously, retried |
 
@@ -55,14 +55,14 @@ austral_api:
   prefix: '%austral_api.path%/v1'
 ```
 
-Create the table of the preview tokens:
+Create the table of the tokens:
 
 ```bash
 php bin/console doctrine:migrations:diff
 php bin/console doctrine:migrations:migrate
 ```
 
-The API is public, read only, and needs no firewall: a page shown by the API is a page shown by the site. The content not published yet is given only with a preview token (see [Preview](#preview)).
+The API is read only and needs no firewall. **It is closed by default**: every request, `openapi.json` included, needs a token (see [Access and tokens](#access-and-tokens)), otherwise the answer is `401`.
 
 ## Configuration
 
@@ -70,13 +70,14 @@ The API is public, read only, and needs no firewall: a page shown by the API is 
 # config/packages/austral_api.yaml
 austral_api:
   path: /api                       # the default: the routes are under <path>/v1, also %austral_api.path%
+  access: token                    # the default: every request needs a token; public: the published content without token
   cors:
     origins:                       # none by default (no CORS): scheme, host and port, exactly
       - 'https://www.austral.test'
       - 'http://localhost:3000'
   cache:
     max_age: 0                     # the default: seconds in the browsers (Cache-Control max-age)
-    shared_max_age: 300            # the default: seconds in the shared caches (s-maxage)
+    shared_max_age: 300            # the default: seconds in the shared caches (s-maxage), without token only
   webhook:
     url: '%env(default::AUSTRAL_API_WEBHOOK_URL)%'        # called when no domain has its own webhook
     secret: '%env(default::AUSTRAL_API_WEBHOOK_SECRET)%'  # key of the signature of the calls
@@ -110,10 +111,10 @@ The data are under `data`:
 
 ### Resources of the bridges
 
-- `GET /api/v1/pages?url=/about`: the page of a path, as the website finds it. A redirection of the path gives `{"data": {"redirect": {"source": "/old", "url": "/about", "status": 301}}}` (`url` is `null` for a page gone, 410). A page protected by a password is a 404 without preview token.
+- `GET /api/v1/pages?url=/about`: the page of a path, as the website finds it. A redirection of the path gives `{"data": {"redirect": {"source": "/old", "url": "/about", "status": 301}}}` (`url` is `null` for a page gone, 410). A page protected by a password is a 404 without the right of preview.
 - `GET /api/v1/pages`: the list of the pages (id, name, path, URL); `GET /api/v1/pages/{id}`: a page by its id.
 - `GET /api/v1/tree`: the tree of the pages, for the navigation.
-- `GET /api/v1/config`: the variables of the site, by key (`type`, `value`).
+- `GET /api/v1/config`: the variables of the site, by key (`type`, `value`). Only those with "Visible in the API" in their form (`ConfigInterface::getIsExposed()`, off by default), whatever the access: a variable can hold a value that no page shows. The name of the domain (`domain.name`) is always given.
 - `GET /api/v1/redirections`: the active redirections, for the front-end to apply them.
 - `GET /api/v1/domains`, `GET /api/v1/domains/{id}`: the domains and their languages (without the environments and the redirections).
 
@@ -121,18 +122,20 @@ The data of a page: `id`, `keyname`, `name`, `title` (H1), `summary`, `template`
 
 ### Responses, cache and errors
 
-- A public response has an `ETag` (SHA-256 of its JSON): a request with `If-None-Match` gets `304`. It is cached by the browsers and the shared caches (`austral_api.cache`), `Vary: Origin, Authorization`.
-- A response with a preview token is `private, no-store`.
+- A response has an `ETag` (SHA-256 of its JSON): a request with `If-None-Match` gets `304`. `Vary: Origin, Authorization`.
+- With a token, it is `private` (`max-age` of `austral_api.cache.max_age`): no shared cache keeps it. With the right of preview, it is `private, no-store`.
+- Without token (`access: public`), it is cached by the browsers and the shared caches (`austral_api.cache`).
 - Every error under the path of the API is in JSON, without trace nor message: `{"status": 404, "error": "not_found"}`, `{"status": 500, "error": "internal_error"}`.
 - During the maintenance of http-bundle, the API answers `503` in JSON (`{"status": 503, "error": "maintenance", "retryAfter": 3600}`): the format of the requests of the API is `json` before its listener.
 - The headers of CORS are on every response of the API, errors and maintenance included.
 
-### Preview
+### Access and tokens
 
-A preview token lets the front-end read the content not published yet (drafts) and the protected pages:
+A front-end reads the API with a token. It has one of two rights: the published content, or also the content not published yet (drafts) and the protected pages (`--preview`):
 
 ```bash
-php bin/console austral:api:token:create "Preview of the website" --days=30
+php bin/console austral:api:token:create "Website" --days=365
+php bin/console austral:api:token:create "Preview of the website" --days=30 --preview
 php bin/console austral:api:token:list
 php bin/console austral:api:token:revoke <id>
 ```
@@ -144,7 +147,36 @@ GET /api/v1/pages?url=/about HTTP/1.1
 Authorization: Bearer austral_api_0123…
 ```
 
-A token unknown, revoked or expired is refused with `401` (`WWW-Authenticate: Bearer`), never answered with the public content. Keep the token on the server side of the front-end (environment variable of Next.js or Nuxt), never in the browser.
+A token unknown, revoked or expired is refused with `401` (`WWW-Authenticate: Bearer`), never answered with the public content. Without token, every path of a resource answers `401`, an unknown resource included. Keep the token on the server side of the front-end (environment variable of Next.js or Nuxt), never in the browser.
+
+With `access: public`, the published content is given without token, to anyone: needed only by a front-end that calls the API from the browser of its visitors. A token then serves the preview.
+
+### Explorer
+
+With admin-bundle, the module "Explore the API" (`api/explorer`) shows the entries of the API, your resources included, with their parameters and the fields of their data, and tries them without token: the roles of the module are the access.
+
+| Role | |
+|---|---|
+| `ROLE_API_EXPLORER` | the page |
+| `ROLE_API_EXPLORER_CALL` | a try on the published content |
+| `ROLE_API_EXPLORER_PREVIEW` | a try with the drafts and the protected pages |
+| `ROLE_API_EXPLORER_DESCRIPTION` | the file `openapi.json` |
+
+A user limited to some sites or languages (his groups) reads only those with the explorer: the others answer `404`. A resource of the application that ignores the language and the domain of its `ApiContext` is not limited by it.
+
+A resource is shown with its name and its description. Translate them, its parameters and its fields in the domain `austral` of the application:
+
+```yaml
+# translations/austral.en.yaml
+api:
+  resources:
+    news:
+      collection: 'News'
+      collection_help: 'The published news.'
+      item: 'One news'
+      parameters: { search: 'Search' }
+      fields: { title: 'Title of the news' }
+```
 
 ### Webhook
 

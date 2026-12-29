@@ -22,7 +22,9 @@ use Austral\WebsiteBundle\Config\ConfigVariable;
  *
  * GET <path>/v1/config: the variables of the website (ConfigVariable of website-bundle) in the domain and the language
  * of the request, by key: their type (ConfigType::VALUE_*) and their value (a text escaped as on the website, the URL
- * of an image, of a file or of an internal link, a boolean). No element.
+ * of an image, of a file or of an internal link, a boolean). Only the variables visible in the API (the key "exposed" of
+ * ConfigVariable::getAllVariables(), ConfigInterface::getIsExposed()): a variable can hold a value that no page shows.
+ * No element.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -51,7 +53,7 @@ final readonly class ConfigResource implements ApiResourceInterface
    */
   public function getDescription(): string
   {
-    return 'The variables of the site (texts, images, links...), by key.';
+    return 'The variables of the site visible in the API (texts, images, links...), by key.';
   }
 
   /**
@@ -97,7 +99,10 @@ final readonly class ConfigResource implements ApiResourceInterface
     $variables = [];
     foreach ($this->configVariable->getAllVariables() as $key => $variable)
     {
-      $variables[$key] = ['type' => $variable['type'], 'value' => $variable['value']];
+      if ($variable['exposed'])
+      {
+        $variables[$key] = ['type' => $variable['type'], 'value' => $variable['value']];
+      }
     }
 
     return (object) $variables;

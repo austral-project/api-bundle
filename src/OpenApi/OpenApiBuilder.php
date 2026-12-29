@@ -16,6 +16,7 @@ namespace Austral\ApiBundle\OpenApi;
 use Austral\ApiBundle\Context\ApiContext;
 use Austral\ApiBundle\Resource\ApiResourceInterface;
 use Austral\ApiBundle\Resource\ApiResourceRegistry;
+use Austral\ApiBundle\Security\ApiTokenResolver;
 
 /**
  * Austral Open Api Builder.
@@ -23,7 +24,7 @@ use Austral\ApiBundle\Resource\ApiResourceRegistry;
  * The OpenAPI 3.1 description of the API (GET <path>/v1/openapi.json), built from the resources: for each resource
  * its collection (GET /<name>) and its element (GET /<name>/{id}) when it has them, with the common parameters
  * language and domain and the parameters of its collection; the schemas of the resources in components.schemas
- * (<Name>, <Name>Collection), the data under "data"; the preview token as an optional bearer security; the responses
+ * (<Name>, <Name>Collection), the data under "data"; the token as a bearer security, optional with a public access; the responses
  * 200, 304, 401, 404 and 503.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -46,17 +47,19 @@ final readonly class OpenApiBuilder
   public const string VERSION = '1.0.0';
 
   /**
-   * Name of the security scheme of the preview token.
+   * Name of the security scheme of the token.
    */
-  public const string SECURITY_SCHEME = 'previewToken';
+  public const string SECURITY_SCHEME = 'apiToken';
 
   /**
    * OpenApiBuilder constructor
    *
    * @param ApiResourceRegistry $resources
+   * @param string              $access    austral_api.access (ApiTokenResolver::ACCESS_*)
    */
   public function __construct(
     private ApiResourceRegistry $resources,
+    private string $access = ApiTokenResolver::ACCESS_TOKEN,
   ) {
   }
 
@@ -113,12 +116,12 @@ final readonly class OpenApiBuilder
           self::SECURITY_SCHEME => [
             'type' => 'http',
             'scheme' => 'bearer',
-            'description' => 'Preview token: the content not published yet is shown (drafts).',
+            'description' => 'Token of the API; with the right of preview, the content not published yet is shown (drafts).',
           ],
         ],
         'responses' => [
           'NotModified' => ['description' => 'Not modified: the ETag sent in If-None-Match is the one of the data.'],
-          'Unauthorized' => ['description' => 'The preview token is not valid, revoked or expired.', 'content' => self::errorContent()],
+          'Unauthorized' => ['description' => 'The token is missing, not valid, revoked or expired.', 'content' => self::errorContent()],
           'NotFound' => ['description' => 'Not found.', 'content' => self::errorContent()],
           'ServiceUnavailable' => ['description' => 'The site is in maintenance.', 'content' => self::errorContent()],
         ],
@@ -206,7 +209,7 @@ final readonly class OpenApiBuilder
       'summary' => $resource->getDescription(),
       'tags' => [$resource->getName()],
       'parameters' => $parameters,
-      'security' => [new \ArrayObject(), [self::SECURITY_SCHEME => []]],
+      'security' => ApiTokenResolver::ACCESS_PUBLIC === $this->access ? [new \ArrayObject(), [self::SECURITY_SCHEME => []]] : [[self::SECURITY_SCHEME => []]],
       'responses' => [
         '200' => [
           'description' => 'The data.',

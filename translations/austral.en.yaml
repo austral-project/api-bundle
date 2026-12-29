@@ -1,10 +1,13 @@
-# Translations of api-bundle (domain austral): the preview tokens of the API in the admin, the webhook in the form of a
+# Translations of api-bundle (domain austral): the explorer and the tokens of the API in the admin, the webhook in the form of a
 # domain and the channel of the blocks of the API.
 pages:
   names:
     api:
       singular:                                 "API"
       plural:                                   "API"
+    apiExplorer:
+      singular:                                 "Explore the API"
+      plural:                                   "Explore the API"
     apiTokens:
       singular:                                 "API token"
       plural:                                   "API tokens"
@@ -16,24 +19,28 @@ api:
       days:                                     "Duration (days)"
       prefix:                                   "Prefix"
       token:                                    "Token"
+      content:                                  "Content read"
       createdAt:                                "Created on"
       expiresAt:                                "Expires on"
       lastUsedAt:                               "Last used on"
       revokedAt:                                "Revoked on"
+    content:
+      published:                                "Published content"
+      preview:                                  "Published content and drafts"
     states:
       active:                                   "Active"
       expired:                                  "Expired"
       revoked:                                  "Revoked"
     create:
       title:                                    "New token"
-      help:                                     "A preview token lets a front-end (Next.js, Nuxt…) read the content not published yet through the API, with the header \"Authorization: Bearer <token>\". The token is shown once, when it is created. Revoke a token you no longer use."
+      help:                                     "A token lets a front-end (Next.js, Nuxt…) read the content through the API, with the header \"Authorization: Bearer <token>\". The token is shown once, when it is created. Revoke a token you no longer use."
       name_help:                                "The front-end that uses the token, e.g. \"Preview of the website\"."
       days_help:                                "The token expires after this number of days, %max% at most."
       submit:                                   "Create a token"
     list:
       title:                                    "Tokens"
       revoke:                                   "Revoke"
-      revoke_confirm:                           "Revoke the token \"%name%\"? The front-end that uses it will no longer see the content not published."
+      revoke_confirm:                           "Revoke the token \"%name%\"? The front-end that uses it will no longer read the content with it."
       none:                                     "No API token."
       never:                                    "Never"
     created:
@@ -49,6 +56,72 @@ api:
       revoked:                                  "The API token is revoked."
       invalid_name:                             "The API token was not created: its name is required (100 characters at most)."
       invalid_days:                             "The API token was not created: its duration is not valid."
+  explorer:
+    entries:                                    "Entries"
+    item:                                       "%name% (one element)"
+    example:                                    "Example: %value%"
+    download:                                   "openapi.json"
+    copy_curl:                                  "Copy as curl"
+    copied:                                     "Copied"
+    call:                                       "Try"
+    preview:                                    "Try with the drafts"
+    default:                                    "By default"
+    response:                                   "Response"
+    published:                                  "Published content"
+    drafts:                                     "With the drafts"
+    duration:                                   "%value% ms"
+    bytes:                                      "%value% bytes"
+    size:                                       "%value% KB"
+    copy:                                       "Copy"
+    truncated:                                  "The response is long: only its beginning is shown."
+    fields:                                     "Fields of the response"
+    none:                                       "The API has no entry."
+    parameters:
+      id:                                       "Identifier"
+      language:                                 "Language"
+      domain:                                   "Site"
+    parameters_help:
+      id:                                       "Given by the list, in the field id."
+      language:                                 "Parameter language. By default, the language of the site."
+      domain:                                   "Parameter domain. By default, the site of the address called."
+  resources:
+    config:
+      collection:                               "Settings"
+      collection_help:                          "The variables of the site \"Visible in the API\", by key."
+      fields:
+        type:                                   "Type of the value"
+        value:                                  "Value of the variable"
+    domains:
+      collection:                               "Sites"
+      collection_help:                          "The sites and their languages."
+      item:                                     "One site"
+      item_help:                                "A site, by its identifier."
+      fields:
+        isLanguage:                             "Domain of a language of its site"
+        master:                                 "Identifier of the site, for the domain of a language"
+    pages:
+      collection:                               "Pages"
+      collection_help:                          "The list of the pages. With an address, the page of this address, or its redirection."
+      item:                                     "One page"
+      item_help:                                "A page, by its identifier."
+      parameters:
+        url:                                    "Address of the page"
+      parameters_help:
+        url:                                    "Parameter url, e.g. / for the homepage or /contact."
+      fields:
+        title:                                  "Title of the page (H1)"
+        parent:                                 "Identifier of the parent page"
+        blocks:                                 "Content blocks, by area"
+        seo:                                    "SEO of the page"
+        images:                                 "Images, by field"
+    redirections:
+      collection:                               "Redirections"
+      collection_help:                          "The active redirections of the site, for the front-end to apply them."
+      fields:
+        url:                                    "Address or path; null for a page gone (410)"
+    tree:
+      collection:                               "Tree"
+      collection_help:                          "The tree of the pages, for the navigation."
 
 content_block:
   channels:
@@ -58,6 +131,9 @@ groups:
   api:                                          "API (headless front-end)"
 
 fields:
+  isExposed:
+    entitled:                                   "Visible in the API"
+    information:                                "The value is given by the API. Leave it off for a key, an internal email or a value that no page shows."
   apiWebhookUrl:
     entitled:                                   "URL of the webhook"
     information:                                "Called (POST) when a content of the site is created, changed or deleted, e.g. the revalidation of a front-end built with Next.js or Nuxt. Empty: no call."

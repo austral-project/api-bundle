@@ -3,8 +3,8 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # The preview tokens of the API (ApiTokenAdmin::index(), page module api/tokens): the form of a new token and the
- # tokens. Variables: module, action, austral_api_tokens: tokens (id, name, prefix, createdAt, expiresAt, lastUsedAt,
+ # The tokens of the API (ApiTokenAdmin::index(), page module api/tokens): the form of a new token and the
+ # tokens. Variables: module, action, austral_api_tokens: tokens (id, name, prefix, preview, createdAt, expiresAt, lastUsedAt,
  # revokedAt, state), default_days, max_days, name_max_length, date_format. The forms are sent in POST with the CSRF
  # token of the admin; the revocation is confirmed by the confirmation modal of the layout (data-confirm on its form).
  # Never the token nor its hash: only its prefix.
@@ -37,6 +37,17 @@
                 <ul id="austral-api-token-name-helper" class="helper-content">
                   <li class="value">{{ 'api.tokens.create.name_help'|trans({}, 'austral') }}</li>
                 </ul>
+              </twig:block>
+            </twig:Austral:Form:Row>
+            <twig:Austral:Form:Row tag="li" typeField="select" name="austral-api-token-content" labelPosition="external" required="{{ true }}">
+              <twig:block name="label_external">
+                <twig:Austral:Form:Label tag="label" for="austral-api-token-content" entitled="{{ 'api.tokens.fields.content'|trans({}, 'austral')|e }}"/>
+              </twig:block>
+              <twig:block name="field">
+                <twig:Austral:Form:Fields:Select id="austral-api-token-content" name="content" required="{{ true }}" value="published" choices="{{ [
+                  {value: 'published', entitled: 'api.tokens.content.published'|trans({}, 'austral')},
+                  {value: 'preview', entitled: 'api.tokens.content.preview'|trans({}, 'austral')},
+                ] }}"/>
               </twig:block>
             </twig:Austral:Form:Row>
             <twig:Austral:Form:Row tag="li" typeField="number" name="austral-api-token-days" labelPosition="external" required="{{ true }}">
@@ -74,6 +85,7 @@
             <twig:block name="content">
               <twig:Austral:Details items="{{ [
                 {label: 'api.tokens.fields.prefix'|trans({}, 'austral'), value: token.prefix ~ '…'},
+                {label: 'api.tokens.fields.content'|trans({}, 'austral'), value: ('api.tokens.content.' ~ (token.preview ? 'preview' : 'published'))|trans({}, 'austral')},
                 {label: 'api.tokens.fields.createdAt'|trans({}, 'austral'), value: token.createdAt|date(date_format)},
                 {label: 'api.tokens.fields.expiresAt'|trans({}, 'austral'), value: token.expiresAt|date(date_format)},
                 {label: 'api.tokens.fields.lastUsedAt'|trans({}, 'austral'), value: token.lastUsedAt ? token.lastUsedAt|date(date_format) : 'api.tokens.list.never'|trans({}, 'austral')},

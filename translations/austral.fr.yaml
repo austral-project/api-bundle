@@ -1,10 +1,13 @@
-# Traductions de api-bundle (domaine austral) : les jetons de prévisualisation de l'API dans l'admin, le webhook dans le
+# Traductions de api-bundle (domaine austral) : l'explorateur et les jetons de l'API dans l'admin, le webhook dans le
 # formulaire d'un domaine et le canal des blocs de l'API.
 pages:
   names:
     api:
       singular:                                 "API"
       plural:                                   "API"
+    apiExplorer:
+      singular:                                 "Explorer l'API"
+      plural:                                   "Explorer l'API"
     apiTokens:
       singular:                                 "Jeton de l'API"
       plural:                                   "Jetons de l'API"
@@ -16,24 +19,28 @@ api:
       days:                                     "Durée (jours)"
       prefix:                                   "Préfixe"
       token:                                    "Jeton"
+      content:                                  "Contenus lus"
       createdAt:                                "Créé le"
       expiresAt:                                "Expire le"
       lastUsedAt:                               "Dernière utilisation le"
       revokedAt:                                "Révoqué le"
+    content:
+      published:                                "Contenus publiés"
+      preview:                                  "Contenus publiés et brouillons"
     states:
       active:                                   "Actif"
       expired:                                  "Expiré"
       revoked:                                  "Révoqué"
     create:
       title:                                    "Nouveau jeton"
-      help:                                     "Un jeton de prévisualisation permet à un front (Next.js, Nuxt…) de lire par l'API les contenus non publiés, avec l'en-tête « Authorization: Bearer <jeton> ». Le jeton n'est affiché qu'une fois, à sa création. Révoquez un jeton que vous n'utilisez plus."
+      help:                                     "Un jeton permet à un front (Next.js, Nuxt…) de lire les contenus par l'API, avec l'en-tête « Authorization: Bearer <jeton> ». Le jeton n'est affiché qu'une fois, à sa création. Révoquez un jeton que vous n'utilisez plus."
       name_help:                                "Le front qui utilise le jeton, par exemple « Prévisualisation du site »."
       days_help:                                "Le jeton expire après ce nombre de jours, %max% au plus."
       submit:                                   "Créer un jeton"
     list:
       title:                                    "Jetons"
       revoke:                                   "Révoquer"
-      revoke_confirm:                           "Révoquer le jeton « %name% » ? Le front qui l'utilise ne verra plus les contenus non publiés."
+      revoke_confirm:                           "Révoquer le jeton « %name% » ? Le front qui l'utilise ne pourra plus lire les contenus avec lui."
       none:                                     "Aucun jeton de l'API."
       never:                                    "Jamais"
     created:
@@ -49,6 +56,72 @@ api:
       revoked:                                  "Le jeton de l'API est révoqué."
       invalid_name:                             "Le jeton de l'API n'a pas été créé : son nom est obligatoire (100 caractères au plus)."
       invalid_days:                             "Le jeton de l'API n'a pas été créé : sa durée n'est pas valide."
+  explorer:
+    entries:                                    "Entrées"
+    item:                                       "%name% (un élément)"
+    example:                                    "Exemple : %value%"
+    download:                                   "openapi.json"
+    copy_curl:                                  "Copier en curl"
+    copied:                                     "Copié"
+    call:                                       "Essayer"
+    preview:                                    "Essayer avec les brouillons"
+    default:                                    "Par défaut"
+    response:                                   "Réponse"
+    published:                                  "Contenus publiés"
+    drafts:                                     "Avec les brouillons"
+    duration:                                   "%value% ms"
+    bytes:                                      "%value% octets"
+    size:                                       "%value% Ko"
+    copy:                                       "Copier"
+    truncated:                                  "La réponse est longue : seul son début est affiché."
+    fields:                                     "Champs de la réponse"
+    none:                                       "L'API n'a aucune entrée."
+    parameters:
+      id:                                       "Identifiant"
+      language:                                 "Langue"
+      domain:                                   "Site"
+    parameters_help:
+      id:                                       "Donné par la liste, dans le champ id."
+      language:                                 "Paramètre language. Par défaut, la langue du site."
+      domain:                                   "Paramètre domain. Par défaut, le site de l'adresse appelée."
+  resources:
+    config:
+      collection:                               "Réglages"
+      collection_help:                          "Les variables du site cochées « Visible dans l'API », par clé."
+      fields:
+        type:                                   "Type de la valeur"
+        value:                                  "Valeur de la variable"
+    domains:
+      collection:                               "Sites"
+      collection_help:                          "Les sites et leurs langues."
+      item:                                     "Un site"
+      item_help:                                "Un site, par son identifiant."
+      fields:
+        isLanguage:                             "Domaine d'une langue de son site"
+        master:                                 "Identifiant du site, pour le domaine d'une langue"
+    pages:
+      collection:                               "Pages"
+      collection_help:                          "La liste des pages. Avec une adresse, la page de cette adresse, ou sa redirection."
+      item:                                     "Une page"
+      item_help:                                "Une page, par son identifiant."
+      parameters:
+        url:                                    "Adresse de la page"
+      parameters_help:
+        url:                                    "Paramètre url, par exemple / pour l'accueil ou /contact."
+      fields:
+        title:                                  "Titre de la page (H1)"
+        parent:                                 "Identifiant de la page parente"
+        blocks:                                 "Blocs de contenu, par zone"
+        seo:                                    "Référencement de la page"
+        images:                                 "Images, par champ"
+    redirections:
+      collection:                               "Redirections"
+      collection_help:                          "Les redirections actives du site, à appliquer par le front."
+      fields:
+        url:                                    "Adresse ou chemin ; null pour une page supprimée (410)"
+    tree:
+      collection:                               "Arborescence"
+      collection_help:                          "L'arbre des pages, pour la navigation."
 
 content_block:
   channels:
@@ -58,6 +131,9 @@ groups:
   api:                                          "API (front headless)"
 
 fields:
+  isExposed:
+    entitled:                                   "Visible dans l'API"
+    information:                                "La valeur est donnée par l'API. À laisser désactivé pour une clé, un email interne ou une valeur qu'aucune page n'affiche."
   apiWebhookUrl:
     entitled:                                   "URL du webhook"
     information:                                "Appelée (POST) quand un contenu du site est créé, modifié ou supprimé, par exemple la revalidation d'un front fait avec Next.js ou Nuxt. Vide : aucun appel."

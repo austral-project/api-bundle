@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace Austral\ApiBundle\Tests\DependencyInjection;
 
 use Austral\AdminBundle\DependencyInjection\AustralAdminExtension;
+use Austral\ApiBundle\Bridge\Admin\ApiExplorer;
+use Austral\ApiBundle\Bridge\Admin\ApiExplorerAdmin;
+use Austral\ApiBundle\Bridge\Admin\ApiExplorerScope;
 use Austral\ApiBundle\Bridge\Admin\ApiTokenAdmin;
 use Austral\ApiBundle\Bridge\Admin\Listener\NoStoreListener;
 use Austral\ApiBundle\Bridge\ContentBlock\BlocksNormalizerExtension;
@@ -27,6 +30,7 @@ use Austral\ApiBundle\Bridge\Http\LanguageContextInitializer;
 use Austral\ApiBundle\Bridge\Seo\RedirectionNormalizer;
 use Austral\ApiBundle\Bridge\Seo\RedirectionsResource;
 use Austral\ApiBundle\Bridge\Seo\SeoNormalizerExtension;
+use Austral\ApiBundle\Bridge\Website\ConfigFormListener;
 use Austral\ApiBundle\Bridge\Website\ConfigResource;
 use Austral\ApiBundle\Bridge\Website\PagesResource;
 use Austral\ApiBundle\Bridge\Website\PageVisibility;
@@ -53,7 +57,7 @@ final class BridgesTest extends TestCase
    * @var array<string, array<class-string|string, string|null>>
    */
   private const array SERVICES = [
-    'admin' => [ApiTokenAdmin::class => 'austral.admin', NoStoreListener::class => 'kernel.event_listener'],
+    'admin' => [ApiTokenAdmin::class => 'austral.admin', ApiExplorer::class => null, ApiExplorerScope::class => null, ApiExplorerAdmin::class => 'austral.admin', NoStoreListener::class => 'kernel.event_listener'],
     'http' => [LanguageContextInitializer::class => AustralApiExtension::TAG_CONTEXT_INITIALIZER],
     'website' => [
       PageVisibility::class => null,
@@ -62,6 +66,7 @@ final class BridgesTest extends TestCase
       ConfigResource::class => AustralApiExtension::TAG_RESOURCE,
       PageWebhookSubject::class => AustralApiExtension::TAG_WEBHOOK_SUBJECT,
     ],
+    'website_admin' => [ConfigFormListener::class => 'kernel.event_listener'],
     'content_block' => [BlocksNormalizerExtension::class => AustralApiExtension::TAG_NORMALIZER_EXTENSION],
     'seo' => [
       RedirectionNormalizer::class => null,

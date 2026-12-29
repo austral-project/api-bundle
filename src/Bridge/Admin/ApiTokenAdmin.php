@@ -31,8 +31,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * Austral Api Token Admin.
  *
- * Page module api/tokens of admin-bundle: the preview tokens of the API (src/Bridge/Admin/austral_admin.yaml).
- * - index: the form of a new token (name, days) and the tokens, the last created first (name, prefix, dates, state);
+ * Page module api/tokens of admin-bundle: the tokens of the API (src/Bridge/Admin/austral_admin.yaml).
+ * - index: the form of a new token (name, content shown, days) and the tokens, the last created first (name, prefix, content, dates, state);
  *   never the token nor its hash;
  * - generate: creates a token (POST, CSRF token of the admin, ApiTokenIssuer) and shows it once: the page is the
  *   response of the POST itself, not stored (Cache-Control: no-store, NoStoreListener); a wrong name or number of days
@@ -58,6 +58,16 @@ final class ApiTokenAdmin extends Admin
    * Attribute of a request whose response is not stored (NoStoreListener).
    */
   public const string ATTRIBUTE_NO_STORE = '_austral_api_no_store';
+
+  /**
+   * Value of the field "content" of a token of the published content.
+   */
+  public const string CONTENT_PUBLISHED = 'published';
+
+  /**
+   * Value of the field "content" of a token that also shows the content not published yet.
+   */
+  public const string CONTENT_PREVIEW = 'preview';
 
   /**
    * Format of the dates of the page.
@@ -98,6 +108,7 @@ final class ApiTokenAdmin extends Admin
         'id' => $token->getId(),
         'name' => $token->getName(),
         'prefix' => $token->getTokenPrefix(),
+        'preview' => $token->isPreview(),
         'createdAt' => $token->getCreatedAt(),
         'expiresAt' => $token->getExpiresAt(),
         'lastUsedAt' => $token->getLastUsedAt(),
@@ -147,12 +158,13 @@ final class ApiTokenAdmin extends Admin
       return;
     }
 
-    $issued = $this->issuer->issue($name, (int) $days);
+    $issued = $this->issuer->issue($name, (int) $days, self::CONTENT_PREVIEW === $request->request->getString('content'));
     // The token is in this response only: neither the browser nor a proxy keeps it
     $request->attributes->set(self::ATTRIBUTE_NO_STORE, true);
     $event->setTemplate(self::TEMPLATE_CREATED)->addVars(['austral_api_token' => [
       'token' => $issued->token,
       'name' => $issued->entity->getName(),
+      'preview' => $issued->entity->isPreview(),
       'expires_at' => $issued->entity->getExpiresAt(),
       'api_url' => $request->getSchemeAndHttpHost().$request->getBasePath().$this->path->getVersionPath(),
       'list_url' => $this->urls->module($event->getModule()),

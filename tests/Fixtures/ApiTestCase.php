@@ -58,7 +58,7 @@ abstract class ApiTestCase extends WebTestCase
    */
   public static function apiConfig(): array
   {
-    return ['cors' => ['origins' => ['https://www.austral.test']], 'cache' => ['max_age' => 60, 'shared_max_age' => 600]];
+    return ['access' => 'public', 'cors' => ['origins' => ['https://www.austral.test']], 'cache' => ['max_age' => 60, 'shared_max_age' => 600]];
   }
 
   /**
@@ -172,16 +172,17 @@ abstract class ApiTestCase extends WebTestCase
 
   /**
    * token
-   * A preview token of the tests.
+   * A token of the tests, with the right of preview by default.
    *
    * @param string $name
    * @param int    $days
+   * @param bool   $preview
    *
    * @return IssuedApiToken
    */
-  protected function token(string $name = 'Preview of Austral', int $days = 30): IssuedApiToken
+  protected function token(string $name = 'Preview of Austral', int $days = 30, bool $preview = true): IssuedApiToken
   {
-    return $this->service(ApiTokenIssuer::class)->issue($name, $days);
+    return $this->service(ApiTokenIssuer::class)->issue($name, $days, $preview);
   }
 
   /**

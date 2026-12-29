@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\ApiBundle\DependencyInjection;
 
+use Austral\ApiBundle\Security\ApiTokenResolver;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -22,6 +23,8 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  * austral_api:
  *   path:              path of the API, /api by default, also the parameter %austral_api.path%: the routes are under
  *                      <path>/v1 (config/routes/austral_api.yaml of the recipe)
+ *   access:            token (by default): every request needs a token (Authorization: Bearer <token>); public: the
+ *                      published content without token, a token for the preview only
  *   cors:
  *     origins:         origins allowed to call the API from a browser (https://www.austral.test), none by default
  *   cache:
@@ -34,7 +37,7 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  *   content_block:
  *     channel:         channel of content-block-bundle of the blocks of the API (format json), "api" by default
  *   entities:
- *     token:           class of the preview tokens of the application
+ *     token:           class of the tokens of the application
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -87,6 +90,11 @@ class Configuration implements ConfigurationInterface
             ->ifTrue(static fn (mixed $path): bool => !\is_string($path) || 1 !== preg_match(self::PATH_PATTERN, $path))
             ->thenInvalid('The path of the API must start with "/", must not end with "/" and must contain only letters, digits, "/", "_" and "-": %s.')
           ->end()
+        ->end()
+        ->enumNode('access')
+          ->info('token: every request needs a token of the API; public: the published content without token')
+          ->values([ApiTokenResolver::ACCESS_TOKEN, ApiTokenResolver::ACCESS_PUBLIC])
+          ->defaultValue(ApiTokenResolver::ACCESS_TOKEN)
         ->end()
         ->arrayNode('cors')
           ->addDefaultsIfNotSet()

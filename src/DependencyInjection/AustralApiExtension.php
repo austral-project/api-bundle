@@ -31,8 +31,8 @@ use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
  * Austral Api Extension.
  *
  * The services of the API (config/services.yaml) and of its bridges (config/bridge/<bundle>.yaml), each one loaded when
- * its bundle is enabled: admin (the module of the tokens), http (the language), website (pages, tree, config, webhook of
- * the pages), content_block (the blocks), seo (the SEO, the redirections), entity_file (the images), domain (the
+ * its bundle is enabled: admin (the modules of the tokens and of the explorer), http (the language), website (pages, tree, config, webhook of
+ * the pages), website_admin (the visibility of a variable in its form), content_block (the blocks), seo (the SEO, the redirections), entity_file (the images), domain (the
  * domains, the domain of the request, the webhook of the domains) and domain_admin (the webhook in the form of a
  * domain).
  *
@@ -85,6 +85,7 @@ class AustralApiExtension extends Extension implements PrependExtensionInterface
     'admin' => ['AustralAdminBundle'],
     'http' => ['AustralHttpBundle'],
     'website' => ['AustralWebsiteBundle', 'AustralSeoBundle'],
+    'website_admin' => ['AustralWebsiteBundle', 'AustralSeoBundle', 'AustralAdminBundle', 'AustralFormBundle'],
     'content_block' => ['AustralContentBlockBundle'],
     'seo' => ['AustralSeoBundle'],
     'entity_file' => ['AustralEntityFileBundle'],
@@ -100,7 +101,7 @@ class AustralApiExtension extends Extension implements PrependExtensionInterface
     $config = $this->processConfiguration(new Configuration(), $container->getParameterBag()->resolveValue($container->getExtensionConfig($this->getAlias())));
     // Set before the other extensions are loaded: the routes of the recipe use it (prefix '%austral_api.path%/v1')
     $container->setParameter(self::PARAMETER_PATH, $config['path']);
-    // The module of the tokens in the admin (Bridge/Admin), added before the configuration of the application
+    // The modules of the explorer and of the tokens in the admin (Bridge/Admin), added before the configuration of the application
     if (class_exists(AdminModulesPrepender::class))
     {
       AdminModulesPrepender::prepend($container, \dirname(__DIR__).'/Bridge/Admin/austral_admin.yaml');
@@ -133,6 +134,7 @@ class AustralApiExtension extends Extension implements PrependExtensionInterface
   {
     $config = $this->processConfiguration(new Configuration(), $configs);
     $container->setParameter(self::PARAMETER_PATH, $config['path']);
+    $container->setParameter('austral_api.access', $config['access']);
     $container->setParameter('austral_api.cors.origins', array_values($config['cors']['origins']));
     $container->setParameter('austral_api.cache.max_age', $config['cache']['max_age']);
     $container->setParameter('austral_api.cache.shared_max_age', $config['cache']['shared_max_age']);

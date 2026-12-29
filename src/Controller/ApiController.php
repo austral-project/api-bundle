@@ -19,6 +19,7 @@ use Austral\ApiBundle\Http\ApiResponder;
 use Austral\ApiBundle\OpenApi\OpenApiBuilder;
 use Austral\ApiBundle\Resource\ApiResourceInterface;
 use Austral\ApiBundle\Resource\ApiResourceRegistry;
+use Austral\ApiBundle\Security\ApiTokenResolver;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -28,8 +29,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Austral Api Controller.
  *
  * The routes of the API (config/routes.yaml, under <path>/v1):
- * - openapi: the OpenAPI description (OpenApiBuilder);
- * - collection and item: a resource (ApiResourceRegistry), in its context (ApiContextFactory: the preview token, the
+ * - openapi: the OpenAPI description (OpenApiBuilder), with the same access as the data (ApiTokenResolver);
+ * - collection and item: a resource (ApiResourceRegistry), in its context (ApiContextFactory: the token, the
  *   language, the domain), its data under "data" (ApiResponder); an unknown resource, a resource without collection
  *   or without element, and a resource that gives null answer 404;
  * - options: the preflight of CORS, 204 (the headers of CORS are added by ApiHttpListener).
@@ -46,6 +47,7 @@ final readonly class ApiController
    * @param ApiResponder        $responder
    * @param OpenApiBuilder      $openApiBuilder
    * @param ApiPath             $path
+   * @param ApiTokenResolver    $tokenResolver
    */
   public function __construct(
     private ApiResourceRegistry $resources,
@@ -53,6 +55,7 @@ final readonly class ApiController
     private ApiResponder $responder,
     private OpenApiBuilder $openApiBuilder,
     private ApiPath $path,
+    private ApiTokenResolver $tokenResolver,
   ) {
   }
 
@@ -63,11 +66,14 @@ final readonly class ApiController
    *
    * @return Response
    *
-   * @throws \JsonException when the description cannot be encoded
+   * @throws HttpExceptionInterface when the token is missing or not valid (401)
+   * @throws \JsonException         when the description cannot be encoded
    */
   public function openapi(Request $request): Response
   {
-    return $this->responder->json($request, $this->openApiBuilder->build($request->getBasePath().$this->path->getVersionPath()));
+    $token = $this->tokenResolver->resolve($request);
+
+    return $this->responder->json($request, $this->openApiBuilder->build($request->getBasePath().$this->path->getVersionPath()), null !== $token);
   }
 
   /**
@@ -78,15 +84,16 @@ final readonly class ApiController
    *
    * @return Response
    *
-   * @throws HttpExceptionInterface for an unknown resource or data (404), an invalid preview token (401)
+   * @throws HttpExceptionInterface for an unknown resource or data (404), an invalid token (401)
    * @throws \JsonException         when the data cannot be encoded
    */
   public function collection(Request $request, string $resource): Response
   {
-    $apiResource = $this->resource($resource, false);
+    // The access first: without a token, an unknown resource is not told apart from another one
     $context = $this->contextFactory->create($request);
+    $apiResource = $this->resource($resource, false);
 
-    return $this->responder->data($request, $apiResource->collection($context) ?? throw new NotFoundHttpException('No data.'), $context->isPreview());
+    return $this->responder->data($request, $apiResource->collection($context) ?? throw new NotFoundHttpException('No data.'), null !== $context->getToken(), $context->isPreview());
   }
 
   /**
@@ -98,15 +105,15 @@ final readonly class ApiController
    *
    * @return Response
    *
-   * @throws HttpExceptionInterface for an unknown resource or element (404), an invalid preview token (401)
+   * @throws HttpExceptionInterface for an unknown resource or element (404), an invalid token (401)
    * @throws \JsonException         when the data cannot be encoded
    */
   public function item(Request $request, string $resource, string $id): Response
   {
-    $apiResource = $this->resource($resource, true);
     $context = $this->contextFactory->create($request);
+    $apiResource = $this->resource($resource, true);
 
-    return $this->responder->data($request, $apiResource->item($context, $id) ?? throw new NotFoundHttpException('No data.'), $context->isPreview());
+    return $this->responder->data($request, $apiResource->item($context, $id) ?? throw new NotFoundHttpException('No data.'), null !== $context->getToken(), $context->isPreview());
   }
 
   /**

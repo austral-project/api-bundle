@@ -1,7 +1,7 @@
 {
   "name": "austral/api-bundle",
   "type": "symfony-bundle",
-  "description": "Austral Api Bundle: read-only JSON API of the content of the site (pages, blocks, SEO, images) for a front-end built with Next.js or Nuxt, with its OpenAPI description, preview tokens and webhooks",
+  "description": "Austral Api Bundle: read-only JSON API of the content of the site (pages, blocks, SEO, images) for a front-end built with Next.js or Nuxt, with its OpenAPI description, tokens and webhooks",
   "keywords": [
     "Austral",
     "API",
@@ -73,7 +73,7 @@
     "twig/twig": "^3.21"
   },
   "suggest": {
-    "austral/admin-bundle": "The module \"API tokens\" of the admin: creation and revocation of the preview tokens (src/Bridge/Admin)",
+    "austral/admin-bundle": "The modules \"Explore the API\" (the entries of the API and a try) and \"API tokens\" (creation and revocation) of the admin (src/Bridge/Admin)",
     "austral/content-block-bundle": "The blocks of the pages, on the channel of the API (src/Bridge/ContentBlock)",
     "austral/domain-bundle": "The resource \"domains\", the parameter ?domain=, the webhook of each domain set in its form in the admin (src/Bridge/Domain)",
     "austral/entity-file-bundle": "The images of the objects, with their URL, their size and their crops (src/Bridge/EntityFile)",

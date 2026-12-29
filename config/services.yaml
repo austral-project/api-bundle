@@ -1,6 +1,6 @@
 services:
 
-##### Preview tokens
+##### Tokens
   Austral\ApiBundle\EntityManager\ApiTokenEntityManager:
     arguments:
       $doctrineEntityManager: '@doctrine.orm.entity_manager'
@@ -16,12 +16,13 @@ services:
       $generator: '@Austral\ApiBundle\Security\ApiTokenGenerator'
       $clock: '@?clock'
 
-  # The token of a request (Authorization: Bearer): 401 when it is not valid
-  Austral\ApiBundle\Security\PreviewTokenResolver:
+  # The token of a request (Authorization: Bearer): 401 when it is not valid, or missing when the API is not public
+  Austral\ApiBundle\Security\ApiTokenResolver:
     arguments:
       $tokens: '@Austral\ApiBundle\EntityManager\ApiTokenEntityManager'
       $generator: '@Austral\ApiBundle\Security\ApiTokenGenerator'
       $issuer: '@Austral\ApiBundle\Security\ApiTokenIssuer'
+      $access: '%austral_api.access%'
 
   Austral\ApiBundle\Command\TokenCreateCommand:
     arguments:
@@ -50,7 +51,7 @@ services:
 
   Austral\ApiBundle\Context\ApiContextFactory:
     arguments:
-      $tokenResolver: '@Austral\ApiBundle\Security\PreviewTokenResolver'
+      $tokenResolver: '@Austral\ApiBundle\Security\ApiTokenResolver'
       $initializers: !tagged_iterator austral_api.context_initializer
 
   Austral\ApiBundle\Normalizer\ApiNormalizer:
@@ -65,6 +66,7 @@ services:
   Austral\ApiBundle\OpenApi\OpenApiBuilder:
     arguments:
       $resources: '@Austral\ApiBundle\Resource\ApiResourceRegistry'
+      $access: '%austral_api.access%'
 
 ##### HTTP
   Austral\ApiBundle\Http\ApiPath:
@@ -100,6 +102,7 @@ services:
       $responder: '@Austral\ApiBundle\Http\ApiResponder'
       $openApiBuilder: '@Austral\ApiBundle\OpenApi\OpenApiBuilder'
       $path: '@Austral\ApiBundle\Http\ApiPath'
+      $tokenResolver: '@Austral\ApiBundle\Security\ApiTokenResolver'
     tags:
       - { name: controller.service_arguments }
 

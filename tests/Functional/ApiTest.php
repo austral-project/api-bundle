@@ -25,7 +25,7 @@ use Austral\ApiBundle\Normalizer\ApiNormalizer;
 use Austral\ApiBundle\OpenApi\OpenApiBuilder;
 use Austral\ApiBundle\Resource\ApiResourceRegistry;
 use Austral\ApiBundle\Security\ApiTokenIssuer;
-use Austral\ApiBundle\Security\PreviewTokenResolver;
+use Austral\ApiBundle\Security\ApiTokenResolver;
 use Austral\ApiBundle\Tests\Fixtures\ApiTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -44,7 +44,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(ApiNormalizer::class)]
 #[CoversClass(ApiResourceRegistry::class)]
 #[CoversClass(OpenApiBuilder::class)]
-#[CoversClass(PreviewTokenResolver::class)]
+#[CoversClass(ApiTokenResolver::class)]
 #[CoversClass(ApiTokenIssuer::class)]
 final class ApiTest extends ApiTestCase
 {
@@ -62,10 +62,10 @@ final class ApiTest extends ApiTestCase
     self::assertSame(['language', 'domain', 'search'], array_column($collection['parameters'], 'name'));
     self::assertSame(['200', '304', '401', '404', '503'], array_map(strval(...), array_keys($collection['responses'])));
     self::assertSame('#/components/schemas/ArticlesCollection', $collection['responses']['200']['content']['application/json']['schema']['properties']['data']['$ref']);
-    self::assertSame([[], ['previewToken' => []]], $collection['security'], 'The preview token is optional.');
+    self::assertSame([[], ['apiToken' => []]], $collection['security'], 'The token is optional with a public access.');
     self::assertSame(['id', 'language', 'domain'], array_column($openapi['paths']['/articles/{id}']['get']['parameters'], 'name'));
     self::assertSame(['Error', 'ArticlesCollection', 'Articles', 'ContextCollection'], array_keys($openapi['components']['schemas']));
-    self::assertSame(['type' => 'http', 'scheme' => 'bearer'], array_intersect_key($openapi['components']['securitySchemes']['previewToken'], ['type' => true, 'scheme' => true]));
+    self::assertSame(['type' => 'http', 'scheme' => 'bearer'], array_intersect_key($openapi['components']['securitySchemes']['apiToken'], ['type' => true, 'scheme' => true]));
   }
 
   public function testACollectionAndAnElement(): void

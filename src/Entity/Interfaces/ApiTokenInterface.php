@@ -18,8 +18,8 @@ use Austral\Contracts\Entity\EntityInterface;
 /**
  * Austral Api Token Interface.
  *
- * Preview token of the API: a front-end that sends it (Authorization: Bearer <token>) reads the content not published
- * yet (drafts). It is not linked to a user: it serves a front-end, not a person. Only the SHA-256 hash of the token is
+ * Token of the API: a front-end that sends it (Authorization: Bearer <token>) reads the published content and, with
+ * the right of preview, the content not published yet (drafts) and the protected pages. It is not linked to a user: it serves a front-end, not a person. Only the SHA-256 hash of the token is
  * stored, with a prefix to recognize it; the token itself is shown once, when it is created.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -78,6 +78,23 @@ interface ApiTokenInterface extends EntityInterface
    * @return $this
    */
   public function setTokenPrefix(string $tokenPrefix): self;
+
+  /**
+   * isPreview
+   * Whether the token also shows the content not published yet (drafts) and the protected pages.
+   *
+   * @return bool
+   */
+  public function isPreview(): bool;
+
+  /**
+   * setPreview
+   *
+   * @param bool $preview
+   *
+   * @return $this
+   */
+  public function setPreview(bool $preview): self;
 
   /**
    * getCreatedAt
