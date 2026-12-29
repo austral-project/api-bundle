@@ -21,7 +21,7 @@ austral_admin:
       picto:                      austral-picto/plug
       route:                      api
       navigation:
-        position:                 2000
+        position:                 1010
       children:
         explorer:
           name:                   Explore the API

@@ -10,6 +10,7 @@ First version of `austral/api-bundle`: the read-only JSON API of the content of 
 
 ### Added
 
+- Navigation of the admin: the position of the module API is 1010 (2000 before), after the security
 - Routes under `%austral_api.path%/v1` (`/api/v1` by default, option `austral_api.path`): `GET /openapi.json` (OpenAPI 3.1, built from the resources), `GET /{resource}`, `GET /{resource}/{id}` and `OPTIONS` (preflight of CORS)
 - Resources (`ApiResourceInterface`, tag `austral_api.resource`), their context (`ApiContext`: `?language=`, `?domain=`, preview) applied by the initializers (`ApiContextInitializerInterface`, tag `austral_api.context_initializer`), the data completed by the normalizer extensions (`ApiNormalizer`, `ApiNormalizerExtensionInterface`, tag `austral_api.normalizer_extension`)
 - Access `austral_api.access`: `token` by default, every request needs a token (`openapi.json` included, `401` before the resource is read: an unknown one is not told apart); `public`, the published content without token
